@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WaitlistController as AdminWaitlistController;
 use App\Http\Controllers\Ajax\FileUploadController;
+use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ResendInviteController;
@@ -47,7 +48,11 @@ Route::middleware('auth')->group(function () {
     Route::get('verify/two-factor', [TwoFactorController::class, 'showForm'])
         ->name('verification.two-factor.code');
     Route::post('verify/two-factor', [TwoFactorController::class, 'verify'])
+        ->middleware('throttle:5,1')
         ->name('verification.two-factor');
+    Route::post('verify/two-factor/resend', [TwoFactorController::class, 'resend'])
+        ->middleware('throttle:3,1')
+        ->name('verification.two-factor.resend');
 
     Route::post('users/return-switch', [UserController::class, 'switchBack'])->name('users.return-switch');
 
@@ -66,6 +71,22 @@ Route::middleware('auth')->group(function () {
 
         /*
         |--------------------------------------------------------------------------
+        | One-time password (step-up) challenge, see the `otp` middleware
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('otp')->group(function () {
+            Route::get('{purpose}', [OneTimePasswordController::class, 'show'])->name('otp.challenge');
+            Route::post('{purpose}', [OneTimePasswordController::class, 'verify'])
+                ->middleware('throttle:5,1')
+                ->name('otp.verify');
+            Route::post('{purpose}/resend', [OneTimePasswordController::class, 'resend'])
+                ->middleware('throttle:3,1')
+                ->name('otp.resend');
+        });
+
+        /*
+        |--------------------------------------------------------------------------
         | User
         |--------------------------------------------------------------------------
         */
@@ -73,13 +94,19 @@ Route::middleware('auth')->group(function () {
         Route::prefix('user')->group(function () {
             Route::get('settings', [SettingsController::class, 'index'])->name('user.settings');
             Route::get('security/two-factor', [TwoFactorSettingsController::class, 'setup'])->name('user.security.two-factor');
-            Route::put('security/two-factor', [TwoFactorSettingsController::class, 'update'])->name('user.two-factor.update');
+            Route::put('security/two-factor', [TwoFactorSettingsController::class, 'update'])
+                ->middleware('otp:two-factor-change,two_factor_platform')
+                ->name('user.two-factor.update');
             Route::post('security/two-factor/confirm', [TwoFactorSettingsController::class, 'confirm'])->name('user.security.two-factor.confirm');
 
             Route::post('logout', LogoutSessionsController::class)->name('user.logout');
 
-            Route::delete('destroy', [DestroyController::class, 'destroy'])->name('user.destroy');
-            Route::put('settings', [SettingsController::class, 'update'])->name('user.update');
+            Route::delete('destroy', [DestroyController::class, 'destroy'])
+                ->middleware('otp:account-deletion')
+                ->name('user.destroy');
+            Route::put('settings', [SettingsController::class, 'update'])
+                ->middleware('otp:email-change,email')
+                ->name('user.update');
             Route::delete('avatar', [SettingsController::class, 'destroyAvatar'])->name('user.destroy.avatar');
 
             Route::get('security', [SecurityController::class, 'index'])
@@ -89,7 +116,9 @@ Route::middleware('auth')->group(function () {
 
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('user.api-tokens');
             Route::delete('token/{token}/destroy', [ApiTokenController::class, 'destroy'])->name('user.destroy-token');
-            Route::post('token', [ApiTokenController::class, 'create'])->name('user.create-token');
+            Route::post('token', [ApiTokenController::class, 'create'])
+                ->middleware('otp:api-token-creation')
+                ->name('user.create-token');
 
             Route::prefix('push-subscriptions')->group(function () {
                 Route::post('/', [PushSubscriptionController::class, 'store'])->name('user.push-subscriptions.store');
@@ -195,7 +224,7 @@ Route::middleware('auth')->group(function () {
                 ->name('admin.users.send-invite');
 
             Route::post('users/switch/{user}', [UserController::class, 'switchToUser'])
-                ->middleware(['permissions:users'])
+                ->middleware(['permissions:users', 'otp:admin-switch'])
                 ->name('admin.users.switch');
 
             Route::post('users/{user}/disable', [UserController::class, 'disable'])

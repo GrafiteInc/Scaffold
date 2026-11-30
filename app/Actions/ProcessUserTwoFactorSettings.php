@@ -9,7 +9,6 @@ class ProcessUserTwoFactorSettings
         if ($request->two_factor_platform !== $request->user()->two_factor_platform) {
             $request->user()->update([
                 'two_factor_code' => null,
-                'two_factor_expires_at' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_recovery_codes' => null,
             ]);

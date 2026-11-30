@@ -2,7 +2,6 @@
 
 namespace App\Models\Concerns;
 
-use App\Notifications\TwoFactorNotification;
 use App\Notifications\TwoFactorRecoveryNotification;
 use PragmaRX\Recovery\Recovery;
 
@@ -56,10 +55,7 @@ trait HasTwoFactor
             return $this->setTwoFactorForAuthenticator();
         }
 
-        if ($this->usesTwoFactor('email')) {
-            return $this->setTwoFactorForEmail();
-        }
-
+        // Email codes are issued per login by OneTimePasswordService.
         return null;
     }
 
@@ -80,29 +76,7 @@ trait HasTwoFactor
 
     public function validateTwoFactorCode()
     {
-        $this->update([
-            'two_factor_expires_at' => null,
-        ]);
-
         session()->put('auth.two_factor_confirmed', true);
-    }
-
-    public function setAndSendTwoFactorForEmail()
-    {
-        $this->setTwoFactorForEmail();
-        $this->notify(new TwoFactorNotification);
-    }
-
-    public function setTwoFactorForEmail()
-    {
-        $code = mt_rand(100000, 999999);
-
-        $this->update([
-            'two_factor_expires_at' => now()->addMinutes(config('auth.two_factor_valid_hours', 10)),
-            'two_factor_code' => $code,
-        ]);
-
-        return (string) $code;
     }
 
     public function getTwoFactorPlatformAttribute($value)
@@ -110,6 +84,9 @@ trait HasTwoFactor
         return $value;
     }
 
+    /**
+     * two_factor_code only ever holds the authenticator (TOTP) secret.
+     */
     public function setTwoFactorForAuthenticator()
     {
         $google2fa = app('pragmarx.google2fa');

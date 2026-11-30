@@ -5,6 +5,7 @@ use App\Http\Middleware\Admin;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\Permissions;
+use App\Http\Middleware\RequireOneTimePassword;
 use App\Http\Middleware\Roles;
 use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\TwoFactor;
@@ -74,6 +75,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'roles' => Roles::class,
             'active' => EnsureUserIsActive::class,
             'password.change' => EnsurePasswordIsChanged::class,
+            // Step-up: otp:{purpose}[,{field}], see App\Enums\OneTimePasswordPurpose.
+            'otp' => RequireOneTimePassword::class,
             // Laravel's throttle plus a RateLimitExceeded event.
             'throttle' => ThrottleRequests::class,
         ]);

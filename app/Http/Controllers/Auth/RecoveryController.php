@@ -31,7 +31,6 @@ class RecoveryController extends Controller
                 $user->update([
                     'two_factor_platform' => null,
                     'two_factor_code' => null,
-                    'two_factor_expires_at' => null,
                     'two_factor_confirmed_at' => null,
                     'two_factor_recovery_codes' => null,
                 ]);

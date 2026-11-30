@@ -18,10 +18,9 @@ class TwoFactor
         $user = auth()->user();
 
         if ($user->notConfirmedTwoFactor()) {
+            // The code is sent by the verification page (TwoFactorController).
             if ($user->usesTwoFactor('email')) {
-                $user->setAndSendTwoFactorForEmail();
-
-                return redirect(route('verification.two-factor'));
+                return redirect(route('verification.two-factor.code'));
             }
 
             if ($user->usesTwoFactor('authenticator')) {
