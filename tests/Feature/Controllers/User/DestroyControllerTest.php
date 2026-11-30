@@ -12,5 +12,8 @@ class DestroyControllerTest extends TestCase
 
         $response->assertStatus(302);
         $response->assertRedirect('/');
+
+        $this->assertModelMissing($this->user);
+        $this->assertGuest();
     }
 }
