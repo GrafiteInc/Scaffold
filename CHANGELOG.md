@@ -3,6 +3,24 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v3.2.0] - 2026-12-01
+
+### Docs
+- document one-time password architecture
+
+### Test
+- cover one-time password and 2FA flows
+
+### Fix
+- delete account after logout
+
+### Feature
+- add step-up OTP and migrate email 2FA to one-time passwords
+- add one-time password infrastructure
+
+### Build
+- add predis/predis ^3.7
+
 ## [v3.1.0] - 2026-11-16
 
 ### Feat(admin)
