@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Http\Middleware\Admin;
 use App\Http\Middleware\Permissions;
+use App\Http\Middleware\RequireOneTimePassword;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -28,6 +29,8 @@ abstract class TestCase extends BaseTestCase
             Admin::class,
             Permissions::class,
             RequirePassword::class,
+            // Step-up codes are covered by StepUpOneTimePasswordTest.
+            RequireOneTimePassword::class,
         ]);
 
         $role = Role::factory()->create([

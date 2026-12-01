@@ -14,7 +14,13 @@
                             {{ csrf_field() }}
 
                             <label for="passcode">One Time Password</label>
-                            <input id="passcode" class="form-control mt-3" name="one_time_password" type="text" required>
+                            <input id="passcode" class="form-control mt-3 @error('one_time_password') is-invalid @enderror" name="one_time_password" type="text" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+
+                            @error('one_time_password')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                            @enderror
 
                             <div class="row">
                                 <div class="col-md-12 mt-4">
@@ -25,6 +31,13 @@
                                 </div>
                             </div>
                         </form>
+
+                        @if (auth()->user()->usesTwoFactor('email'))
+                            <form method="POST" action="{{ route('verification.two-factor.resend') }}" class="text-center mt-3">
+                                @csrf
+                                <button type="submit" class="btn btn-link">{{ __('Send me a new code') }}</button>
+                            </form>
+                        @endif
                     </div>
                 </div>
             </div>

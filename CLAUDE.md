@@ -153,6 +153,30 @@ An account-level switch, built natively rather than with a prohibitions package.
 - The `ClearPasswordResetRequirement` listener clears the flag on `PasswordReset`, which both the
   Security page and the forgot-password flow fire.
 
+### One-time passwords (step-up and email 2FA)
+Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`.
+- `OneTimePasswordService` handles issue, verify and confirm; settings are in `config/otp.php`.
+- Every code has an `App\Enums\OneTimePasswordPurpose` and only verifies for that purpose.
+- Rows live in `one_time_passwords` and are pruned daily by `model:prune`.
+- Only an HMAC of the code is stored, keyed with a challenge token held in the issuing session.
+  A code from another session never verifies.
+- A new code expires the previous one. The resend cooldown only counts unused codes.
+  `otp.max_attempts` wrong guesses expire the code and dispatch `OneTimePasswordLocked`.
+- **Step-up:** the route middleware `otp:{purpose}` sends the user to `otp.challenge`.
+  - The challenge sends them back to the intended URL. For PUT/DELETE that's the previous
+    page, so they resubmit.
+  - Confirmation lasts `otp.confirm_timeout` seconds per purpose.
+  - `otp:{purpose},{field}` only challenges when the request changes `$user->{field}`
+    (email, 2FA platform).
+  - JSON gets a 403 with `otp_required`. It's refused while impersonating.
+  - Web only: Sanctum and MCP tokens are not challenged.
+  - To guard a new sensitive route, add a purpose to the enum and the middleware to the route.
+- **Email 2FA** uses the `Login` purpose. `TwoFactorController::showForm` sends the code, not
+  the `two-factor` middleware. `two_factor_code` holds only the authenticator (TOTP) secret.
+- `TestCase` disables `RequireOneTimePassword`. `StepUpOneTimePasswordTest` re-enables it with
+  `$this->app->forgetInstance(...)`.
+- Tests read the code from the faked `OneTimePasswordNotification` (`$notification->code`).
+
 ### Models: capability via `Concerns` traits, not inheritance
 `app/Models/Concerns/*` holds single-purpose traits (`HasRoles`, `HasPermissions`, `HasTeams`,
 `HasSubscription`, `HasTwoFactor`, `HasActivity`, `HasAvatar`, `HasDevices`,

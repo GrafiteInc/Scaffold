@@ -31,9 +31,11 @@ class DestroyController extends Controller
         Notification::route('mail', $user->email)
             ->notify(new StandardEmail($user->name, $subject, $message));
 
-        $user->delete();
-
+        // Log out first: logout cycles the remember token with save(), which
+        // would re-insert an already deleted user.
         Auth::logout();
+
+        $user->delete();
 
         return redirect()->route('home')->withMessage('Your account was deleted');
     }

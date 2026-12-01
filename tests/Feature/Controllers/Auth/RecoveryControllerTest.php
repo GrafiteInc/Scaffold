@@ -42,7 +42,6 @@ class RecoveryControllerTest extends TestCase
 
         $this->assertNull($user->two_factor_confirmed_at);
         $this->assertNull($user->two_factor_platform);
-        $this->assertNull($user->two_factor_expires_at);
         $this->assertNull($user->two_factor_code);
 
         $response->assertRedirect(route('dashboard'));

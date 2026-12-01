@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\View\Forms\UserForm;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -48,7 +49,9 @@ class UserSettings extends Component
             $this->data['avatar'] = $path;
         }
 
-        $this->user->update($this->data);
+        // Email and 2FA changes need a one-time code, which only the
+        // routes (otp middleware) ask for, so they can't change here.
+        $this->user->update(Arr::except($this->data, ['email', 'two_factor_platform']));
     }
 
     public function render()

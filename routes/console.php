@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\OneTimePassword;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Stringable;
 
@@ -37,6 +38,9 @@ Schedule::command('mission-control:stats')->dailyAt('9:00')
 // No erag:sync-disposable-email-list here: the Docker build syncs the list, so each
 // deploy ships a fresh one. On App Platform a scheduled sync would only update the
 // scheduler container's temporary filesystem. Locally, run the command by hand.
+
+Schedule::command('model:prune', ['--model' => [OneTimePassword::class]])->daily()
+    ->onOneServer();
 
 Schedule::command('maintenance:gzip-purge')->monthlyOn(4, '4:45')
     ->runInBackground()

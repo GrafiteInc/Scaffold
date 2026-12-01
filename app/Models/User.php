@@ -8,6 +8,7 @@ use App\Models\Concerns\HasActivity;
 use App\Models\Concerns\HasAvatar;
 use App\Models\Concerns\HasCachedValues;
 use App\Models\Concerns\HasDevices;
+use App\Models\Concerns\HasOneTimePasswords;
 use App\Models\Concerns\HasPermissions;
 use App\Models\Concerns\HasRoles;
 use App\Models\Concerns\HasSubscription;
@@ -43,6 +44,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory;
     use HasForm;
     use HasJavascriptData;
+    use HasOneTimePasswords;
     use HasPermissions;
     use HasPushSubscriptions;
     use HasRoles;
@@ -72,7 +74,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'country',
         'two_factor_platform',
         'two_factor_code',
-        'two_factor_expires_at',
         'two_factor_confirmed_at',
         'two_factor_recovery_codes',
     ];
@@ -92,14 +93,12 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
         'two_factor_platform',
         'two_factor_code',
-        'two_factor_expires_at',
         'two_factor_confirmed_at',
         'two_factor_recovery_codes',
     ];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'two_factor_expires_at' => 'datetime',
         'two_factor_confirmed_at' => 'datetime',
         'allow_push_notifications' => 'boolean',
     ];

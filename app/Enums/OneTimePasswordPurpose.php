@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * What a one-time code was issued for. A code only verifies for the purpose it
+ * was issued under, so a login code can't confirm an account deletion.
+ */
+enum OneTimePasswordPurpose: string
+{
+    case Login = 'login';
+    case AccountDeletion = 'account-deletion';
+    case EmailChange = 'email-change';
+    case TwoFactorChange = 'two-factor-change';
+    case ApiTokenCreation = 'api-token-creation';
+    case AdminSwitch = 'admin-switch';
+
+    /**
+     * Completes "Enter the code to ..." in the email and challenge page.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Login => 'log in',
+            self::AccountDeletion => 'delete your account',
+            self::EmailChange => 'change your email address',
+            self::TwoFactorChange => 'change your two factor settings',
+            self::ApiTokenCreation => 'create an API token',
+            self::AdminSwitch => 'log in as another user',
+        };
+    }
+}

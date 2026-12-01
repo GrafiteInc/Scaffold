@@ -28,7 +28,6 @@ class UserTwoFactorTest extends TestCase
 
         // These stay null since the user is logged in
         $this->assertNull($user->two_factor_code);
-        $this->assertNull($user->two_factor_expires_at);
         $this->assertNull($user->two_factor_confirmed_at);
         $this->assertNull($user->two_factor_recovery_codes);
     }
@@ -46,7 +45,6 @@ class UserTwoFactorTest extends TestCase
         $response->assertRedirect(route('user.security.two-factor'));
 
         $this->assertNotNull($this->user->two_factor_code);
-        $this->assertNull($this->user->two_factor_expires_at);
         $this->assertNull($this->user->two_factor_confirmed_at);
         // We have not set this cause the code is not confirmed
         $this->assertNull($this->user->two_factor_recovery_codes);
