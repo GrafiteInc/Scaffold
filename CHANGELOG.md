@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v3.3.0] - 2026-12-08
+
+### Build
+- bump grafite forms, html, and maintenance
+
 ## [v3.2.0] - 2026-12-01
 
 ### Docs
