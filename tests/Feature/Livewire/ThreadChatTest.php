@@ -3,14 +3,17 @@
 namespace Tests\Feature\Livewire;
 
 use App\Ai\Agents\Assistant;
+use App\Jobs\RespondToThread;
 use App\Jobs\SummarizeThread;
 use App\Livewire\ThreadChat;
 use App\Models\Thread;
 use App\Models\ThreadMessage;
 use App\Models\User;
+use App\Services\ConversationService;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 class ThreadChatTest extends TestCase
@@ -22,9 +25,9 @@ class ThreadChatTest extends TestCase
         Bus::fake([SummarizeThread::class]);
     }
 
-    public function test_sending_shows_the_message_then_the_reply()
+    public function test_sending_queues_the_reply_and_shows_the_typing_indicator()
     {
-        Assistant::fake(['Your email is on file.']);
+        Bus::fake([SummarizeThread::class, RespondToThread::class]);
 
         $component = Livewire::test(ThreadChat::class)
             ->assertSee('Ask anything, or tell me what to do.')
@@ -32,14 +35,74 @@ class ThreadChatTest extends TestCase
             ->call('send')
             ->assertSet('message', '')
             ->assertSee('what is my email?')
-            ->assertSeeHtml('thread-chat-typing');
+            ->assertSeeHtml('thread-chat-typing')
+            ->assertSeeHtml('wire:poll.2s="awaitReply"');
 
         $thread = $this->user->activeThread();
         $component->assertSet('threadId', $thread->id);
 
-        $component->call('respond')
+        Bus::assertDispatched(RespondToThread::class, fn ($job) => $job->thread->is($thread));
+    }
+
+    public function test_the_queued_reply_shows_up()
+    {
+        Assistant::fake(['Your email is on file.']);
+
+        // phpunit runs the queue sync, so the job has answered by the time send() returns.
+        Livewire::test(ThreadChat::class)
+            ->set('message', 'what is my email?')
+            ->call('send')
+            ->assertSee('what is my email?')
             ->assertSee('Your email is on file.')
+            ->assertDontSeeHtml('thread-chat-typing')
+            ->assertDontSeeHtml('wire:poll');
+    }
+
+    public function test_sending_is_refused_while_a_reply_is_pending()
+    {
+        Bus::fake([SummarizeThread::class, RespondToThread::class]);
+
+        $thread = Thread::factory()->create(['user_id' => $this->user->id]);
+        ThreadMessage::factory()->create(['thread_id' => $thread->id, 'content' => 'first']);
+
+        Livewire::test(ThreadChat::class, ['thread' => $thread])
+            ->set('message', 'second')
+            ->call('send')
+            ->assertHasErrors(['message' => __('conversation.awaiting_reply')]);
+
+        $this->assertSame(['first'], $thread->messages()->pluck('content')->all());
+        Bus::assertNotDispatched(RespondToThread::class);
+    }
+
+    public function test_polling_requeues_a_pending_reply()
+    {
+        Assistant::fake(['Got it.']);
+
+        $thread = Thread::factory()->create(['user_id' => $this->user->id]);
+        ThreadMessage::factory()->create(['thread_id' => $thread->id]);
+
+        Livewire::test(ThreadChat::class, ['thread' => $thread])
+            ->assertSeeHtml('thread-chat-typing')
+            ->call('awaitReply')
+            ->assertSee('Got it.')
             ->assertDontSeeHtml('thread-chat-typing');
+    }
+
+    public function test_a_failed_reply_job_answers_with_an_apology()
+    {
+        $thread = Thread::factory()->create(['user_id' => $this->user->id]);
+        ThreadMessage::factory()->create(['thread_id' => $thread->id]);
+
+        (new RespondToThread($thread))->failed(new RuntimeException('Timed out'));
+
+        $reply = $thread->lastAssistantMessage();
+        $this->assertSame(__('conversation.failed'), $reply->content);
+        $this->assertTrue($reply->meta['fallback']);
+        $this->assertStringContainsString('Timed out', $reply->meta['error']);
+        $this->assertTrue($thread->unansweredMessages()->isEmpty());
+
+        // Nothing left to answer: a second failure adds nothing.
+        $this->assertNull(app(ConversationService::class)->fail($thread));
     }
 
     public function test_a_new_chat_starts_a_new_thread_even_with_one_active()
@@ -67,8 +130,7 @@ class ThreadChatTest extends TestCase
             ->assertSee('Offsite planning')
             ->assertSee('Continue this chat...')
             ->set('message', 'what did we decide?')
-            ->call('send')
-            ->call('respond');
+            ->call('send');
 
         $this->assertTrue($old->refresh()->isOpen());
         $this->assertSame(['user', 'assistant'], $old->messages->pluck('role')->all());

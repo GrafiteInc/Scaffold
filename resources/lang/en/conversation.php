@@ -13,4 +13,5 @@ return [
 
     'reset' => 'Starting fresh. What can I help with?',
     'failed' => 'Sorry, I couldn\'t get an answer just now. Please try again in a moment.',
+    'awaiting_reply' => 'Hang on, the assistant is still replying.',
 ];

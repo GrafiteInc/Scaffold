@@ -135,11 +135,39 @@ class ConversationService
         } catch (Throwable $exception) {
             report($exception);
 
-            return [
-                __('conversation.failed'),
-                ['fallback' => true, 'error' => Str::limit(class_basename($exception).': '.$exception->getMessage(), 300)],
-            ];
+            return [__('conversation.failed'), $this->failureMeta($exception)];
         }
+    }
+
+    /**
+     * Answer what's waiting with the apology, when the reply could not be
+     * produced at all (the queued job timed out or crashed).
+     */
+    public function fail(Thread $thread, ?Throwable $exception = null): ?ThreadMessage
+    {
+        $pending = $thread->unansweredMessages();
+
+        if ($pending->isEmpty()) {
+            return null;
+        }
+
+        $pending->each(fn (ThreadMessage $message) => $message->update(['status' => ThreadMessage::STATUS_COMPLETED]));
+
+        return $this->record($thread, [
+            'role' => ThreadMessage::ROLE_ASSISTANT,
+            'channel' => $pending->last()->channel,
+            'content' => __('conversation.failed'),
+            'status' => ThreadMessage::STATUS_COMPLETED,
+            'meta' => $this->failureMeta($exception),
+        ]);
+    }
+
+    protected function failureMeta(?Throwable $exception): array
+    {
+        return array_filter([
+            'fallback' => true,
+            'error' => $exception ? Str::limit(class_basename($exception).': '.$exception->getMessage(), 300) : null,
+        ]);
     }
 
     protected function responseMeta(AgentResponse $response): array

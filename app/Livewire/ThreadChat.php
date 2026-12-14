@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Jobs\RespondToThread;
 use App\Models\Thread;
 use App\Models\ThreadMessage;
 use App\Services\ConversationService;
@@ -13,8 +14,10 @@ use Livewire\Component;
  * closed); without one it is a new chat, and the first message starts a
  * thread and moves the URL to it.
  *
- * Sending is two round trips so the message shows up straight away: send()
- * records it, then respond() runs the agent while a typing indicator shows.
+ * send() records the message and queues RespondToThread, so the message
+ * shows up straight away and no web worker waits on the provider. While a
+ * reply is pending the view polls awaitReply() behind a typing indicator,
+ * and sending is refused so replies stay in order.
  */
 class ThreadChat extends Component
 {
@@ -38,6 +41,12 @@ class ThreadChat extends Component
 
         $thread = $this->thread();
 
+        if ($thread && $thread->unansweredMessages()->isNotEmpty()) {
+            $this->addError('message', __('conversation.awaiting_reply'));
+
+            return;
+        }
+
         $message = $conversation->receive(auth()->user(), $this->message, ThreadMessage::CHANNEL_WEB, [
             'thread' => $thread,
             'new' => is_null($thread),
@@ -46,15 +55,23 @@ class ThreadChat extends Component
         $this->message = '';
         $this->threadId = $message->thread_id;
 
+        RespondToThread::dispatch($message->thread);
+
         $url = route('chat.show', $message->thread_id);
 
-        $this->js("history.replaceState(null, '', '{$url}'); \$wire.respond()");
+        $this->js("history.replaceState(null, '', '{$url}')");
     }
 
-    public function respond(ConversationService $conversation): void
+    /**
+     * Polled while a reply is pending: re-renders, and re-queues the reply if
+     * its job was lost (a no-op while one is queued or running).
+     */
+    public function awaitReply(): void
     {
-        if ($thread = $this->thread()) {
-            $conversation->respond($thread);
+        $thread = $this->thread();
+
+        if ($thread && $thread->unansweredMessages()->isNotEmpty()) {
+            RespondToThread::dispatch($thread);
         }
     }
 
