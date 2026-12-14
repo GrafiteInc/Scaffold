@@ -68,6 +68,10 @@ class LoginController extends Controller implements HasMiddleware
      */
     protected function attemptLogin(Request $request)
     {
+        // The Route caches this controller instance, so reset per attempt or
+        // a disabled user's flag would carry into the next failed login.
+        $this->accountDisabled = false;
+
         return $this->guard()->attemptWhen(
             $this->credentials($request),
             function ($user) {
