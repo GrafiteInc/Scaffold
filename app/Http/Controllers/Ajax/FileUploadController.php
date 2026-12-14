@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Ajax;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\FileUploadRequest;
+use App\Http\Requests\ImageUploadRequest;
 use Illuminate\Support\Facades\Storage;
 
 class FileUploadController extends Controller
 {
-    public function upload(Request $request)
+    public function upload(FileUploadRequest $request)
     {
         $paths = collect($request->file('file'))->map(function ($file) {
             return $file->store('public/uploads');
@@ -22,7 +23,7 @@ class FileUploadController extends Controller
         ]);
     }
 
-    public function uploadImage(Request $request)
+    public function uploadImage(ImageUploadRequest $request)
     {
         $path = $request->file('image')->store('public/uploads');
 

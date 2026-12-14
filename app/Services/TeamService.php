@@ -68,10 +68,6 @@ class TeamService
         $path = $team->avatar;
 
         if (! is_null($request->avatar)) {
-            if (($request->file('avatar')->getSize() / 1024) > 10000) {
-                throw new Exception('Avatar file is too big, must be below 10MB.', 1);
-            }
-
             if ($team->avatar) {
                 Storage::delete($team->avatar);
             }

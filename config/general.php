@@ -18,6 +18,13 @@ return [
     'registration_available' => env('REGISTRATION', false),
 
     /*
+     * Largest file a user may upload, in kilobytes (10MB), per file. Used by the
+     * avatar and ajax upload rules. Keep the Dockerfile's PHP_UPLOAD_MAX_FILE_SIZE
+     * and config/livewire.php's temporary upload rule in step with it.
+     */
+    'max_upload_size' => 10240,
+
+    /*
      * When on, the home page is the early-access landing page with a waitlist signup.
      * The page is always reachable at /waitlist; signups are managed in Admin > Waitlist.
      */

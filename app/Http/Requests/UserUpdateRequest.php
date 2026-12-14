@@ -39,7 +39,9 @@ class UserUpdateRequest extends FormRequest
                 'required',
             ],
             'avatar' => [
+                'nullable',
                 'image',
+                'max:'.config('general.max_upload_size'),
             ],
         ];
     }

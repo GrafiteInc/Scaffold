@@ -5,7 +5,9 @@ namespace Tests\Feature\Controllers;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\InAppNotification;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TeamsControllerTest extends TestCase
@@ -50,6 +52,20 @@ class TeamsControllerTest extends TestCase
         $response->assertSessionHas('message', 'Successfully created a team');
     }
 
+    public function test_store_rejects_an_avatar_over_the_upload_limit()
+    {
+        $this->withSubscription();
+        Storage::fake();
+
+        $response = $this->post(route('teams.store'), [
+            'name' => 'Avengers',
+            'avatar' => UploadedFile::fake()->image('avatar.jpg')->size(10241),
+        ]);
+
+        $response->assertSessionHasErrors('avatar');
+        $this->assertDatabaseMissing('teams', ['name' => 'Avengers']);
+    }
+
     public function test_edit()
     {
         $this->withSubscription();
@@ -77,6 +93,24 @@ class TeamsControllerTest extends TestCase
 
         $response->assertStatus(302);
         $response->assertSessionHas('message', 'Successfully updated');
+    }
+
+    public function test_update_rejects_an_avatar_over_the_upload_limit()
+    {
+        $this->withSubscription();
+        Storage::fake();
+
+        $team = Team::factory()->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $response = $this->put(route('teams.update', [$team->id]), [
+            'name' => 'Avengers',
+            'avatar' => UploadedFile::fake()->image('avatar.jpg')->size(10241),
+        ]);
+
+        $response->assertSessionHasErrors('avatar');
+        $this->assertNull($team->fresh()->avatar);
     }
 
     public function test_delete()
