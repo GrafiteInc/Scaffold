@@ -65,6 +65,11 @@ that file's keys in sync with any new config.
   `deploy.yml`, then add the GitHub secret or variable and the `.env.example` key. A deploy
   overwrites anything set only in the DO dashboard.
 - **`VITE_*` values** are compiled into the JS, so they are Docker build args, not runtime env.
+- **Upload limit: 10MB per file.** `general.max_upload_size` (KB) drives the avatar and ajax
+  upload rules. The Dockerfile sets `PHP_UPLOAD_MAX_FILE_SIZE=10M`, and 25M for
+  `PHP_POST_MAX_SIZE` and `NGINX_CLIENT_MAX_BODY_SIZE`, because Dropzone sends two files per
+  request. `config/livewire.php` repeats the 10MB in its temporary upload rule. Change all of
+  them together, and add a `max:` rule to any new upload field.
 - `compose.production.yaml` runs the production image locally for a smoke test.
 - **Disposable email list.** The Docker build runs `erag:sync-disposable-email-list` so the
   image ships the full list in `storage/app/blacklist_file/` (gitignored). It is not scheduled,
@@ -271,7 +276,17 @@ Both go through `App\Services\ConversationService`:
   - History is the last `conversation.context_messages` turns plus the thread summary.
   - Summaries come from `ThreadSummarizer` (via the `SummarizeThread` job).
   - A provider failure becomes an apology reply, not an exception.
-- Livewire sends in two round trips (`send` then `respond`), so no queue or broadcasting is needed.
+- The web chat replies from the queue: `send` records the message and dispatches
+  `App\Jobs\RespondToThread`, so no web worker waits on a provider (Octane readiness).
+  - While a reply is pending, the view polls `awaitReply` every 2s and refuses new messages.
+  - The job is unique per thread, so each poll also re-queues a lost job safely.
+  - If the job times out or crashes, `failed()` records the apology through
+    `ConversationService::fail()`.
+  - Its timeout is `2 × conversation.timeout + 30` (210s). `retry_after` in `config/queue.php`
+    must stay above it.
+  - With `QUEUE_CONNECTION=sync` (the `.env.example` default and phpunit), `send` blocks until
+    the reply exists.
+  - `POST /api/chat` still answers in the request.
 
 Settings are in `config/conversation.php` (provider→model failover for the `agent` and `fast`
 tiers, thread boundaries, tools). Provider keys are in `config/ai.php`.
