@@ -15,7 +15,7 @@
 
     <div class="row">
         <div class="col-md-12 mt-3">
-            @if ($teams->isEmpty())
+            @if ($teams->total() === 0)
                 <div class="card card-default text-center shadow-sm">
                     <div class="card-body">
                         <span>You have not made any teams yet.</span>
@@ -36,7 +36,7 @@
                                         </td>
                                         <td width="30%" class="d-none d-md-block">
                                             <div class="avatar-row">
-                                                @foreach ($team->members->take(5)->reverse() as $member)
+                                                @foreach ($team->members->reverse() as $member)
                                                     <div class="avatar-sm shadow-sm bmx-scale-3-hover" style="background-image: url({{ $member->avatar_url }})"></div>
                                                 @endforeach
                                             </div>
@@ -53,6 +53,9 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        <div class="mt-3">
+                            {{ $teams->withQueryString()->links() }}
+                        </div>
                     </div>
                 </div>
             @endif
@@ -61,7 +64,7 @@
 
     <div class="row">
         <div class="col-md-12 mt-3">
-            @if ($memberships->isEmpty())
+            @if ($memberships->total() === 0)
                 <div class="card card-default text-center shadow-sm">
                     <div class="card-body">
                         <span>You have not joined any teams yet.</span>
@@ -91,6 +94,9 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        <div class="mt-3">
+                            {{ $memberships->withQueryString()->links() }}
+                        </div>
                     </div>
                 </div>
             @endif

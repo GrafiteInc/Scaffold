@@ -29,8 +29,15 @@ class TeamsController extends Controller
      */
     public function index(Request $request)
     {
-        $teams = $request->user()->teams;
-        $memberships = $request->user()->memberships;
+        $teams = $request->user()->teams()
+            // Only the avatars shown per team, not every member.
+            ->with(['members' => fn ($query) => $query->orderBy('team_user.id')->limit(5)])
+            ->orderBy('id')
+            ->paginate(10, pageName: 'teams_page');
+
+        $memberships = $request->user()->memberships()
+            ->orderBy('teams.id')
+            ->paginate(10, pageName: 'joined_page');
 
         return view('teams.index')->with(compact('memberships', 'teams'));
     }
