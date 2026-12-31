@@ -56,7 +56,59 @@ class TwoFactorService
         $verifiedAt = (int) ($state['verified_at'] ?? 0);
         $validFor = (int) config('auth.two_factor_valid_hours', 24) * 3600;
 
-        return $verifiedAt > 0 && ($verifiedAt + $validFor) > now()->getTimestamp();
+        return $verifiedAt > 0
+            && ($verifiedAt + $validFor) > now()->getTimestamp()
+            && ! $this->isIdle($state);
+    }
+
+    /**
+     * Note that a verified user is active, which holds off the idle timeout.
+     */
+    public function recordActivity(Request $request): void
+    {
+        if ($this->idleSeconds() === 0 || $this->isPolling($request)) {
+            return;
+        }
+
+        $request->session()->put(self::SESSION_KEY.'.active_at', now()->getTimestamp());
+    }
+
+    /**
+     * Has a verified session gone unused for `auth.two_factor_idle_minutes`?
+     */
+    protected function isIdle(array $state): bool
+    {
+        $idleSeconds = $this->idleSeconds();
+
+        if ($idleSeconds === 0) {
+            return false;
+        }
+
+        $activeAt = (int) ($state['active_at'] ?? $state['verified_at'] ?? 0);
+
+        return ($activeAt + $idleSeconds) <= now()->getTimestamp();
+    }
+
+    protected function idleSeconds(): int
+    {
+        return max(0, (int) config('auth.two_factor_idle_minutes', 0)) * 60;
+    }
+
+    /**
+     * A Livewire request made only of wire:poll calls, so nobody is behind it.
+     */
+    protected function isPolling(Request $request): bool
+    {
+        if (! $request->hasHeader('X-Livewire')) {
+            return false;
+        }
+
+        $components = collect($request->input('components', []));
+        $calls = $components->flatMap(fn ($component) => $component['calls'] ?? []);
+
+        return $calls->isNotEmpty()
+            && $components->every(fn ($component) => empty($component['updates']))
+            && $calls->every(fn ($call) => ($call['metadata']['type'] ?? null) === 'poll');
     }
 
     /**

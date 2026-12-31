@@ -291,4 +291,96 @@ class TwoFactorControllerTest extends TestCase
             ->assertForbidden()
             ->assertJson(['two_factor_required' => true]);
     }
+
+    /**
+     * Verified for the email platform, last active the given minutes ago.
+     */
+    protected function verifiedAndIdleFor(int $minutes): void
+    {
+        $this->useEmailTwoFactor();
+
+        $this->withSession([TwoFactorService::SESSION_KEY => [
+            'user_id' => $this->user->id,
+            'verified_at' => now()->subHours(2)->getTimestamp(),
+            'active_at' => now()->subMinutes($minutes)->getTimestamp(),
+        ]]);
+    }
+
+    /**
+     * Post to Livewire's real update endpoint, as the browser does for a component on the page.
+     */
+    protected function livewireUpdate(string $html, array $call)
+    {
+        preg_match('/wire:snapshot="([^"]+)"/', $html, $matches);
+
+        // Each browser request is a new PHP request; drop what Livewire kept from the last one.
+        app('livewire')->flushState();
+
+        // As fetch() sends it: a JSON body, but no Accept header asking for JSON back.
+        return $this->call('POST', app('livewire')->getUpdateUri(), server: [
+            'HTTP_X_LIVEWIRE' => '1',
+            'CONTENT_TYPE' => 'application/json',
+        ], content: json_encode([
+            'components' => [[
+                'snapshot' => htmlspecialchars_decode($matches[1], ENT_QUOTES),
+                'updates' => [],
+                'calls' => [$call + ['params' => []]],
+            ]],
+        ]));
+    }
+
+    public function test_idle_sessions_are_not_challenged_by_default(): void
+    {
+        $this->verifiedAndIdleFor(90);
+
+        $this->get(route('user.settings'))->assertOk();
+    }
+
+    public function test_an_idle_session_is_challenged_when_enabled(): void
+    {
+        config(['auth.two_factor_idle_minutes' => 15]);
+        $this->verifiedAndIdleFor(16);
+
+        $this->get(route('user.settings'))->assertRedirect(route('verification.two-factor.code'));
+    }
+
+    public function test_activity_holds_off_the_idle_challenge(): void
+    {
+        config(['auth.two_factor_idle_minutes' => 15]);
+        $this->verifiedAndIdleFor(10);
+
+        foreach (range(1, 3) as $visit) {
+            $this->get(route('user.settings'))->assertOk();
+            $this->travel(10)->minutes();
+        }
+    }
+
+    public function test_polling_does_not_count_as_activity_and_stops_once_idle(): void
+    {
+        config(['auth.two_factor_idle_minutes' => 15]);
+        $this->verifiedAndIdleFor(0);
+
+        $html = $this->get(route('user.settings'))->assertOk()->getContent();
+        $poll = ['method' => 'refresh', 'metadata' => ['type' => 'poll']];
+
+        $this->travel(10)->minutes();
+        $this->livewireUpdate($html, $poll)->assertOk();
+
+        $this->travel(6)->minutes();
+        $this->livewireUpdate($html, $poll)->assertRedirect(route('verification.two-factor.code'));
+    }
+
+    public function test_using_a_component_counts_as_activity(): void
+    {
+        config(['auth.two_factor_idle_minutes' => 15]);
+        $this->verifiedAndIdleFor(0);
+
+        $html = $this->get(route('user.settings'))->assertOk()->getContent();
+
+        $this->travel(10)->minutes();
+        $this->livewireUpdate($html, ['method' => 'refresh', 'metadata' => []])->assertOk();
+
+        $this->travel(10)->minutes();
+        $this->get(route('user.settings'))->assertOk();
+    }
 }

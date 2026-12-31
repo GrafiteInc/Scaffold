@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\TwoFactor;
 use App\Models\Team;
 use App\Models\User;
 use Dedoc\Scramble\Scramble;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Passport\Passport;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -54,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->defineGates();
         $this->defineRateLimiters();
+
+        // Livewire updates skip the page's own middleware unless it is listed, so
+        // an expired two factor session could keep using a page left open.
+        Livewire::addPersistentMiddleware([TwoFactor::class]);
 
         Scramble::routes(function (Route $route) {
             return Str::startsWith($route->uri, 'api/');

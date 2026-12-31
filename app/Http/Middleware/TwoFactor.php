@@ -28,6 +28,8 @@ class TwoFactor
         }
 
         if ($this->twoFactor->isVerified($request, $user)) {
+            $this->twoFactor->recordActivity($request);
+
             return $next($request);
         }
 

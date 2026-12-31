@@ -196,6 +196,9 @@ Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`
 - Verification lives in the session, bound to the user id, and expires after
   `auth.two_factor_valid_hours`. After `Auth::login()` as someone else (admin switch), call
   `markVerified()`.
+- `TWO_FACTOR_IDLE_MINUTES` (off by default) also ends it after that long without activity.
+  Livewire `wire:poll` requests don't count as activity. The middleware is a Livewire persistent
+  middleware, so component updates are checked too.
 - 5 wrong codes lock verification for that user for 15 minutes (429), whatever the IP.
 - Only the saved `two_factor_platform` is enforced. Choosing an authenticator stages it in the
   session (`PENDING_PLATFORM_KEY`) until `TwoFactorSettingsController::confirm` sees a valid code.
