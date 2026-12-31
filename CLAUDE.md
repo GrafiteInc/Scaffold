@@ -25,6 +25,7 @@ composer check-style        # Pint, dry-run
 composer fix-style          # Pint, auto-fix
 composer analyse            # Larastan/PHPStan (level 5, see phpstan.neon.dist)
 composer insights           # phpinsights
+composer erd                # model diagram from the migrations and relations, viewed at /laravel-erd (admin, dev only)
 ```
 There is no Pest — tests are plain PHPUnit `TestCase` classes. `tests/Architecture/` exists
 but is currently empty. Dusk browser tests live in `tests/Browser/` and use `.env.dusk.local`.

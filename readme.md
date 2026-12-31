@@ -126,6 +126,12 @@ The app ships with an MCP server for user accounts at `/mcp/users`, authorized w
 
 Add servers and tools in `routes/ai.php` and `app/Mcp/` (`php artisan make:mcp-server`, `php artisan make:mcp-tool`).
 
+## Model diagrams
+
+`composer erd` draws the tables and model relations with [laravel-erd](https://github.com/recca0120/laravel-erd). It runs the migrations on an in-memory database, so yours isn't touched. Then sign in as an admin and open `/laravel-erd`.
+
+It's a dev dependency, so neither the command nor the page exists in production.
+
 ## Compatibility and Support
 
 Since Grafite Scaffold is a starter project it offers no support, and no compatibily guarantees.
