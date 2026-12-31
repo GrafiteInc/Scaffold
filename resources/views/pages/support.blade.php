@@ -1,4 +1,4 @@
-@extends('layouts.user')
+@extends(auth()->check() ? 'layouts.app' : 'layouts.guest')
 
 @section('page-title', 'Support')
 

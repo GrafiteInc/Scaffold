@@ -13,12 +13,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (document.querySelector(".sidebar").classList.contains("toggled")) {
                 document.querySelector("main").addEventListener("wheel", _sidebarPreventScroll, { passive: false });
-                window.app.destroyPullToRefresh();
             }
 
             if (! document.querySelector(".sidebar").classList.contains("toggled")) {
                 document.querySelector("main").removeEventListener("wheel", _sidebarPreventScroll, { passive: false });
-                window.app.pullToRefresh();
             }
         };
 
@@ -37,7 +35,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.querySelector(".sidebar-overlay").classList.remove("toggled");
                 document.querySelector(".sidebar-toggle i").classList.remove("fa-times");
                 document.querySelector("main").removeEventListener("wheel", _sidebarPreventScroll, { passive: false });
-                window.app.pullToRefresh();
             };
         }
     }
