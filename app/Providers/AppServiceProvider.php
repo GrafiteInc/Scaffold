@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Team;
 use App\Models\User;
 use Dedoc\Scramble\Scramble;
 use Illuminate\Pagination\Paginator;
@@ -112,16 +113,26 @@ class AppServiceProvider extends ServiceProvider
 
             $member = $team->members->find($user->id);
 
-            // Membership levels
-            if (
-                in_array($member->membership->team_role, [
-                    'manager',
-                ])
-            ) {
-                return true;
+            // Membership levels; someone who isn't on the team has none.
+            return in_array($member?->membership->team_role, [
+                'manager',
+            ], true);
+        });
+
+        // Gateway for resending or revoking an invite: team invites belong to the
+        // team's managers, app invites (no model) to whoever may invite users.
+        Gate::define('manage-invite', function ($user, $invite) {
+            if (is_null($invite->model_id)) {
+                return $user->hasRole('admin') || $user->hasPermission('users.invite');
             }
 
-            return false;
+            if ($invite->relationship !== 'memberships') {
+                return false;
+            }
+
+            $team = Team::find($invite->model_id);
+
+            return $team && Gate::forUser($user)->allows('team-manager', $team);
         });
 
         // Gateway for determining team members

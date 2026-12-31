@@ -8,6 +8,8 @@ use App\Mcp\Tools\Users\GetUserTool;
 use App\Mcp\Tools\Users\SearchUsersTool;
 use App\Mcp\Tools\Users\UpdateProfileTool;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Passport\Passport;
 use Tests\ApiTestCase;
@@ -65,6 +67,18 @@ class UsersServerTest extends ApiTestCase
         $this->assertSame('Burt Cooper', $this->payload($response)['name']);
         $this->assertSame('Burt Cooper', $this->user->fresh()->name);
         $this->assertDatabaseHas('activities', ['user_id' => $this->user->id, 'description' => 'Settings updated.']);
+    }
+
+    public function test_update_profile_reverifies_a_changed_email()
+    {
+        Notification::fake();
+
+        UsersServer::actingAs($this->user)
+            ->tool(UpdateProfileTool::class, ['email' => 'burt@sterlingcooperdraperprice.com'])
+            ->assertOk();
+
+        $this->assertFalse($this->user->fresh()->hasVerifiedEmail());
+        Notification::assertSentTo($this->user, VerifyEmail::class);
     }
 
     public function test_update_profile_rejects_taken_email()

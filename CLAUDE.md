@@ -124,6 +124,15 @@ A landing page with an email signup, for collecting interest while registration 
 - `RegisterController::create()` sets `registered_at`, covering both standard and invite
   registration.
 
+### Teams and invites
+- Gates: `team-admin` (the owner), `team-manager` (owner or manager role), `team-member`, and
+  `manage-invite` (resend/revoke: team managers for team invites, `users.invite` for app invites).
+  `TeamMembersController` checks them and `TeamService` checks again. Roles are `Team::ROLES`.
+- Users only accept or reject an invite when `Invite::isFor($user)`: it matches their *verified*
+  email. Only relationships in `Invite::RELATIONSHIPS` are attached.
+- When users change their own email, call `UserService::reverifyChangedEmail()`. It clears
+  `email_verified_at` and sends a new verification link. Admin edits don't.
+
 ### User disabling
 An account-level switch, built natively rather than with a prohibitions package.
 - `users.disabled_at` / `disabled_until` / `disabled_reason` / `disabled_by`, read through

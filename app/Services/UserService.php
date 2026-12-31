@@ -58,11 +58,30 @@ class UserService
      */
     public function update(User $user, array $payload): User
     {
+        $previousEmail = $user->email;
+
         $user->update(collect($payload)->only(['name', 'email'])->all());
+
+        $this->reverifyChangedEmail($user, $previousEmail);
 
         activity('Settings updated.');
 
         return $user->refresh();
+    }
+
+    /**
+     * Call after a user changes their own email. The new address is unproven, so
+     * it has to be verified again: invites are matched to it (Invite::isFor).
+     */
+    public function reverifyChangedEmail(User $user, ?string $previousEmail): void
+    {
+        if (Str::lower(trim((string) $previousEmail)) === Str::lower(trim((string) $user->email))) {
+            return;
+        }
+
+        $user->forceFill(['email_verified_at' => null])->save();
+
+        $user->sendEmailVerificationNotification();
     }
 
     /**

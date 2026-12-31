@@ -21,6 +21,11 @@ class Team extends Model
     use HasSubscribedUser;
     use Invitable;
 
+    /**
+     * What a member can be. The owner (user_id) is the team admin.
+     */
+    public const ROLES = ['member', 'manager'];
+
     public $form = TeamForm::class;
 
     public $relationship = 'memberships';

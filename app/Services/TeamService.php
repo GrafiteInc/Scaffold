@@ -94,6 +94,8 @@ class TeamService
      */
     public function invite($team, $email)
     {
+        $this->authorize('team-manager', $team);
+
         $app = config('app.name');
 
         if ($team->members->pluck('email')->contains($email)) {
@@ -139,9 +141,7 @@ class TeamService
      */
     public function remove($user, $team)
     {
-        if (! Gate::allows('team-admin', $team)) {
-            throw new Exception('You do not have permission to do this.', 1);
-        }
+        $this->authorize('team-admin', $team);
 
         $user->memberships()->detach($team->id);
 
@@ -181,6 +181,12 @@ class TeamService
      */
     public function updateMember($membership, $user, $team, $payload)
     {
+        $this->authorize('team-manager', $team);
+
+        if (! in_array($payload['team_role'], Team::ROLES, true)) {
+            throw new Exception('That is not a team role.', 1);
+        }
+
         $originalRole = $membership->team_role;
 
         if (
@@ -200,5 +206,17 @@ class TeamService
         }
 
         return false;
+    }
+
+    /**
+     * The controllers check this too; here it covers every other caller.
+     *
+     * @throws Exception
+     */
+    protected function authorize(string $gate, Team $team): void
+    {
+        if (! Gate::allows($gate, $team)) {
+            throw new Exception('You do not have permission to do this.', 1);
+        }
     }
 }
