@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -13,14 +12,14 @@ class DashboardController extends Controller
      *
      * @return View
      */
-    public function get()
+    public function get(Request $request)
     {
-        $images = collect(Storage::allFiles('public/uploads'))
-            ->filter(function ($file) {
-                return ! Str::startsWith(str_replace('public/uploads/', '', $file), '.');
-            })->map(function ($file) {
-                return str_replace('public', 'storage', $file);
-            });
+        $images = $request->user()
+            ->uploads()
+            ->images()
+            ->latest('id')
+            ->limit(24)
+            ->get();
 
         // TODO: Enable charting again later - it breaks tests
         // $chart = app(\App\View\Charts\CanChart::class)->html();
