@@ -16,7 +16,7 @@ use Livewire\Component;
  *
  * send() records the message and queues RespondToThread, so the message
  * shows up straight away and no web worker waits on the provider. While a
- * reply is pending the view polls awaitReply() behind a typing indicator,
+ * reply is pending the view polls checkForReply() behind a typing indicator,
  * and sending is refused so replies stay in order.
  */
 class ThreadChat extends Component
@@ -65,8 +65,11 @@ class ThreadChat extends Component
     /**
      * Polled while a reply is pending: re-renders, and re-queues the reply if
      * its job was lost (a no-op while one is queued or running).
+     *
+     * Keep "await" out of the name: Livewire's script takes any expression
+     * containing it as async code and then never calls the method.
      */
-    public function awaitReply(): void
+    public function checkForReply(): void
     {
         $thread = $this->thread();
 

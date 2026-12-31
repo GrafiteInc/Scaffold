@@ -352,7 +352,8 @@ Both go through `App\Services\ConversationService`:
   - A provider failure becomes an apology reply, not an exception.
 - The web chat replies from the queue: `send` records the message and dispatches
   `App\Jobs\RespondToThread`, so no web worker waits on a provider (Octane readiness).
-  - While a reply is pending, the view polls `awaitReply` every 2s and refuses new messages.
+  - While a reply is pending, the view polls `checkForReply` every 2s and refuses new messages.
+    Never put "await" in a method name used in a `wire:` attribute: Livewire then doesn't call it.
   - The job is unique per thread, so each poll also re-queues a lost job safely.
   - If the job times out or crashes, `failed()` records the apology through
     `ConversationService::fail()`.

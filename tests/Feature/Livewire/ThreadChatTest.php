@@ -11,6 +11,7 @@ use App\Models\ThreadMessage;
 use App\Models\User;
 use App\Services\ConversationService;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\File;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use RuntimeException;
@@ -36,12 +37,25 @@ class ThreadChatTest extends TestCase
             ->assertSet('message', '')
             ->assertSee('what is my email?')
             ->assertSeeHtml('thread-chat-typing')
-            ->assertSeeHtml('wire:poll.2s="awaitReply"');
+            ->assertSeeHtml('wire:poll.2s="checkForReply"');
 
         $thread = $this->user->activeThread();
         $component->assertSet('threadId', $thread->id);
 
         Bus::assertDispatched(RespondToThread::class, fn ($job) => $job->thread->is($thread));
+    }
+
+    public function test_no_livewire_expression_contains_await()
+    {
+        // Livewire takes "await" anywhere in an expression as async code, and
+        // then never calls a bare method: wire:poll="awaitReply" did nothing.
+        $views = collect(File::allFiles(resource_path('views')))
+            ->filter(fn ($file) => preg_match('/wire:[\w.:-]+="[\w$]*await[\w$]*"/i', $file->getContents()))
+            ->map->getRelativePathname()
+            ->values()
+            ->all();
+
+        $this->assertSame([], $views);
     }
 
     public function test_the_queued_reply_shows_up()
@@ -83,7 +97,7 @@ class ThreadChatTest extends TestCase
 
         Livewire::test(ThreadChat::class, ['thread' => $thread])
             ->assertSeeHtml('thread-chat-typing')
-            ->call('awaitReply')
+            ->call('checkForReply')
             ->assertSee('Got it.')
             ->assertDontSeeHtml('thread-chat-typing');
     }

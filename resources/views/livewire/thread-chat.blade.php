@@ -1,4 +1,4 @@
-<div class="thread-chat" @if ($awaitingReply) wire:poll.2s="awaitReply" @endif>
+<div class="thread-chat" @if ($awaitingReply) wire:poll.2s="checkForReply" @endif>
     <div class="thread-chat-header">
         <div class="thread-chat-title">
             <span class="fw-semibold">{{ $thread?->title ?? ($thread ? 'New chat' : 'Start a chat') }}</span>
@@ -71,8 +71,7 @@
                 rows="3"
                 placeholder="{{ $thread && ! $thread->isOpen() ? 'Continue this chat...' : 'Message the assistant...' }}"
                 aria-label="Message"
-                x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.send() }"
-                @disabled($awaitingReply)
+                x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $el.form.querySelector('[type=submit]').disabled || $wire.send() }"
             ></textarea>
             <button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="send" title="Send" @disabled($awaitingReply)>
                 <span class="fas fa-fw fa-paper-plane"></span>
