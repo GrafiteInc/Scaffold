@@ -295,9 +295,9 @@ Route::middleware('auth')->group(function () {
                     ->name('restore');
             });
 
-            Route::resource('users', UserController::class, ['as' => 'admin', 'middleware' => ['permissions:users']]);
-            Route::resource('roles', RoleController::class, ['as' => 'admin', 'middleware' => ['permissions:roles']]);
-            Route::resource('announcements', AnnouncementController::class, ['as' => 'admin', 'middleware' => ['permissions:announcements']]);
+            Route::resource('users', UserController::class, ['as' => 'admin', 'middleware' => ['permissions:users']])->except(['create', 'show']);
+            Route::resource('roles', RoleController::class, ['as' => 'admin', 'middleware' => ['permissions:roles']])->except(['show']);
+            Route::resource('announcements', AnnouncementController::class, ['as' => 'admin', 'middleware' => ['permissions:announcements']])->only(['create', 'store']);
         });
     });
 });

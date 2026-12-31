@@ -5,13 +5,12 @@ namespace App\Models\Concerns;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Cache;
 
 trait HasRoles
 {
     public function getRoleAttribute()
     {
-        return $this->roles()->first()->id;
+        return $this->roles()->first()?->id;
     }
 
     /**
@@ -29,11 +28,7 @@ trait HasRoles
      */
     public function hasRole($role): bool
     {
-        $id = "has_role_{$role}";
-
-        return Cache::remember($this->cacheIdentifier($id), 86400, function () use ($role) {
-            return $this->roles()->where('name', $role)->count() === 1;
-        });
+        return $this->roles->contains('name', $role);
     }
 
     /**

@@ -148,8 +148,7 @@ class UserController extends Controller
                 'country' => $request->country,
             ]);
 
-            // Assign the user to the role, then clear the roles cache
-            $user->roles()->sync($request->role)->refreshCache();
+            $user->roles()->sync($request->role);
 
             return redirect()->back()->with('message', 'Successfully created, but will need to reset password.');
         } catch (Exception $e) {
