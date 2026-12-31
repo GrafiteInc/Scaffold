@@ -15,6 +15,7 @@ use App\Models\Concerns\HasSubscription;
 use App\Models\Concerns\HasTeams;
 use App\Models\Concerns\HasThreads;
 use App\Models\Concerns\HasTwoFactor;
+use App\Models\Concerns\HasUploads;
 use App\Models\Concerns\RequiresPasswordReset;
 use App\Notifications\ResetPassword;
 use App\View\Forms\UserForm;
@@ -52,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasTeams;
     use HasThreads;
     use HasTwoFactor;
+    use HasUploads;
     use Notifiable;
     use RequiresPasswordReset;
 

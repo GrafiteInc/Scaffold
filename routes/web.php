@@ -15,6 +15,7 @@ use App\Http\Controllers\RevokeInviteController;
 use App\Http\Controllers\TeamMembersController;
 use App\Http\Controllers\TeamsController;
 use App\Http\Controllers\ThreadsController;
+use App\Http\Controllers\UploadsController;
 use App\Http\Controllers\User\ApiTokenController;
 use App\Http\Controllers\User\BillingController;
 use App\Http\Controllers\User\DestroyController;
@@ -182,6 +183,8 @@ Route::middleware('auth')->group(function () {
         | Ajax calls (using normal auth)
         |--------------------------------------------------------------------------
         */
+
+        Route::get('uploads/{upload}', [UploadsController::class, 'show'])->name('uploads.show');
 
         Route::prefix('ajax')->group(function () {
             Route::post('file-upload', [FileUploadController::class, 'upload'])->name('ajax.files-upload');

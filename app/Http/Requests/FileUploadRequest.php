@@ -29,10 +29,14 @@ class FileUploadRequest extends FormRequest
             'file' => [
                 'required',
                 'array',
+                'max:'.config('general.uploads.max_files'),
             ],
             'file.*' => [
                 'file',
                 'max:'.config('general.max_upload_size'),
+                // Both: what the file contains, and what it's called.
+                'mimes:'.implode(',', config('general.uploads.types')),
+                'extensions:'.implode(',', config('general.uploads.types')),
             ],
         ];
     }

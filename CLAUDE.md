@@ -70,6 +70,10 @@ that file's keys in sync with any new config.
   `PHP_POST_MAX_SIZE` and `NGINX_CLIENT_MAX_BODY_SIZE`, because Dropzone sends two files per
   request. `config/livewire.php` repeats the 10MB in its temporary upload rule. Change all of
   them together, and add a `max:` rule to any new upload field.
+- **User uploads are private.** `UploadService::store()` keeps them under `uploads/` (never
+  `public/`) with an `uploads` row, and `UploadsController` serves them to their owner only. Only
+  the raster images in `Upload::INLINE_TYPES` display; everything else downloads. Accepted types and
+  counts are in `general.uploads`. List files from the table, never by listing the disk.
 - `compose.production.yaml` runs the production image locally for a smoke test.
 - **Disposable email list.** The Docker build runs `erag:sync-disposable-email-list` so the
   image ships the full list in `storage/app/blacklist_file/` (gitignored). It is not scheduled,
