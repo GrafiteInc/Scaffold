@@ -2,6 +2,7 @@
 
 namespace App\View\Forms;
 
+use App\View\Forms\Fields\TurnstileField;
 use Grafite\Forms\Fields\Email;
 use Grafite\Forms\Fields\PasswordWithReveal;
 use Grafite\Forms\Fields\Text;
@@ -54,6 +55,7 @@ class RegistrationForm extends BaseForm
                 'placeholder' => 'At least 8 characters',
                 'toggle' => '<span class="fas fa-eye"></span>',
             ]),
+            TurnstileField::make('turnstile'),
         ];
     }
 
@@ -66,6 +68,7 @@ class RegistrationForm extends BaseForm
             ['password'],
             ['password_confirmation'],
             ['registered'],
+            ['turnstile'],
         ];
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Middleware\RequireOneTimePassword;
 use App\Http\Middleware\Roles;
 use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\TwoFactor;
+use App\Http\Middleware\VerifyTurnstile;
 use Bepsvpt\SecureHeaders\SecureHeadersMiddleware;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -77,6 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'password.change' => EnsurePasswordIsChanged::class,
             // Step-up: otp:{purpose}[,{field}], see App\Enums\OneTimePasswordPurpose.
             'otp' => RequireOneTimePassword::class,
+            'turnstile' => VerifyTurnstile::class,
             // Laravel's throttle plus a RateLimitExceeded event.
             'throttle' => ThrottleRequests::class,
         ]);

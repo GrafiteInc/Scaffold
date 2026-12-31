@@ -46,6 +46,10 @@
                             <input class="form-control" type="password" name="password_confirmation" placeholder="Password Confirmation">
                         </div>
                     </div>
+                    @if (config('services.turnstile.enabled'))
+                        <x-turnstile class="mt-3" data-size="flexible" />
+                    @endif
+
                     <div class="row">
                         <div class="col-md-12 mt-4">
                             <div class="btn-toolbar justify-content-end">

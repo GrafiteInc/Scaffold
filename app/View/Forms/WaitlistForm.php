@@ -3,6 +3,7 @@
 namespace App\View\Forms;
 
 use App\Services\WaitlistService;
+use App\View\Forms\Fields\TurnstileField;
 use Grafite\Forms\Fields\Email;
 use Grafite\Forms\Fields\Hidden;
 use Grafite\Forms\Fields\Text;
@@ -46,6 +47,7 @@ class WaitlistForm extends BaseForm
             ]),
             Hidden::make('landing_path', ['value' => '/'.ltrim(request()->path(), '/')]),
             ...$tracked,
+            TurnstileField::make('turnstile'),
         ];
     }
 
@@ -63,6 +65,7 @@ class WaitlistForm extends BaseForm
             ['name'],
             ['landing_path'],
             ...$tracked,
+            ['turnstile'],
         ];
     }
 }

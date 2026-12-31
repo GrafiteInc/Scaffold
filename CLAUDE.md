@@ -116,6 +116,14 @@ invite register, web settings, the API, and the MCP `UpdateProfileTool`.
 - Admin edits are unrestricted.
 - Add the rule to any new email-entry path.
 
+### Bot protection (Cloudflare Turnstile)
+On login, register, invite register, forgot password and the waitlist. Off until both
+`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (`services.turnstile.enabled`).
+- The `turnstile` middleware checks the token and refuses the form if Cloudflare can't be reached.
+- `TurnstileField` adds the widget to a form class; plain Blade forms use `<x-turnstile />`.
+- To protect another public form, add both. Its page must use `layouts/guest`, which loads the script.
+- Password logins through the API have no widget; they rely on their rate limits.
+
 ### Waitlist (early access)
 A landing page with an email signup, for collecting interest while registration is closed.
 - `WAITLIST=true` (`general.waitlist_enabled`) makes `/` render `pages.waitlist`. It is always at `/waitlist`.

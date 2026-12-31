@@ -42,6 +42,7 @@
         "pragmarx/recovery": "^0.2.1",
         "predis/predis": "^3.7",
         "pusher/pusher-php-server": "^7.2",
+        "ryangjchandler/laravel-cloudflare-turnstile": "^3.0",
         "shiftonelabs/laravel-sqs-fifo-queue": "^3.0",
         "silviolleite/laravelpwa": "^2.0",
         "spatie/laravel-honeypot": "^4.0",

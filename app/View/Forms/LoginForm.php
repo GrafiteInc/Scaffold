@@ -2,9 +2,9 @@
 
 namespace App\View\Forms;
 
+use App\View\Forms\Fields\TurnstileField;
 use Grafite\Forms\Fields\CheckboxInline;
 use Grafite\Forms\Fields\Email;
-use Grafite\Forms\Fields\hCaptcha;
 use Grafite\Forms\Fields\PasswordWithReveal;
 use Grafite\Forms\Forms\BaseForm;
 use Grafite\Forms\Html\HoneyPot;
@@ -41,7 +41,7 @@ class LoginForm extends BaseForm
                 ]),
             CheckboxInline::make('remember')
                 ->label('Remember Me'),
-            hCaptcha::make('captcha'),
+            TurnstileField::make('turnstile'),
             Link::make('Forgot Password?')
                 ->cssClass('d-block text-end')
                 ->href(route('password.request'))
@@ -56,7 +56,7 @@ class LoginForm extends BaseForm
             ['email'],
             ['password'],
             ['remember', 'forgot_password'],
-            // ['captcha'],
+            ['turnstile'],
         ];
     }
 }

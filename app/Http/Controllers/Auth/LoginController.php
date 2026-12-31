@@ -45,6 +45,7 @@ class LoginController extends Controller implements HasMiddleware
         return [
             new Middleware('guest', except: ['logout']),
             new Middleware('auth', only: ['logout']),
+            new Middleware('turnstile', only: ['login']),
         ];
     }
 

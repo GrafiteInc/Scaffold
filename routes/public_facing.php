@@ -41,7 +41,7 @@ Route::post('accept-cookie-policy', [CookiePolicyController::class, 'accept'])->
 */
 Route::get('waitlist', [PagesController::class, 'waitlist'])->name('waitlist');
 Route::post('waitlist', [WaitlistController::class, 'store'])
-    ->middleware([ProtectAgainstSpam::class, 'throttle:5,1'])
+    ->middleware([ProtectAgainstSpam::class, 'throttle:5,1', 'turnstile'])
     ->name('waitlist.store');
 
 /*

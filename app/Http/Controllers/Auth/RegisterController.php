@@ -10,6 +10,7 @@ use App\Rules\RegistrableEmail;
 use App\Services\WaitlistService;
 use Grafite\Auth\Foundation\RegistersUsers;
 use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -43,6 +44,7 @@ class RegisterController extends Controller implements HasMiddleware
     {
         return [
             'guest',
+            new Middleware('turnstile', only: ['register', 'registerViaInvite']),
         ];
     }
 
