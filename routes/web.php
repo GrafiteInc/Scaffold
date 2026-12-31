@@ -45,14 +45,15 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth')->group(function () {
-    Route::get('verify/two-factor', [TwoFactorController::class, 'showForm'])
-        ->name('verification.two-factor.code');
-    Route::post('verify/two-factor', [TwoFactorController::class, 'verify'])
-        ->middleware('throttle:5,1')
-        ->name('verification.two-factor');
-    Route::post('verify/two-factor/resend', [TwoFactorController::class, 'resend'])
-        ->middleware('throttle:3,1')
-        ->name('verification.two-factor.resend');
+    Route::middleware('throttle:two-factor')->group(function () {
+        Route::get('verify/two-factor', [TwoFactorController::class, 'showForm'])
+            ->name('verification.two-factor.code');
+        Route::post('verify/two-factor', [TwoFactorController::class, 'verify'])
+            ->name('verification.two-factor');
+        Route::post('verify/two-factor/resend', [TwoFactorController::class, 'resend'])
+            ->middleware('throttle:two-factor-resend')
+            ->name('verification.two-factor.resend');
+    });
 
     Route::post('users/return-switch', [UserController::class, 'switchBack'])->name('users.return-switch');
 

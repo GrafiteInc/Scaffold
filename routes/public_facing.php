@@ -70,6 +70,7 @@ Route::middleware([ProtectAgainstSpam::class])->group(function () {
     Route::get('recovery', [RecoveryController::class, 'show'])
         ->name('recovery');
     Route::post('recovery', [RecoveryController::class, 'verify'])
+        ->middleware('throttle:5,1')
         ->name('recovery.verify');
 });
 

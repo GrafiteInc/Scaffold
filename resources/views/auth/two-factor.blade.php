@@ -32,7 +32,7 @@
                             </div>
                         </form>
 
-                        @if (auth()->user()->usesTwoFactor('email'))
+                        @if (auth()->user()->two_factor_platform === 'email')
                             <form method="POST" action="{{ route('verification.two-factor.resend') }}" class="text-center mt-3">
                                 @csrf
                                 <button type="submit" class="btn btn-link">{{ __('Send me a new code') }}</button>

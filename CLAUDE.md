@@ -186,10 +186,22 @@ Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`
   - Web only: Sanctum and MCP tokens are not challenged.
   - To guard a new sensitive route, add a purpose to the enum and the middleware to the route.
 - **Email 2FA** uses the `Login` purpose. `TwoFactorController::showForm` sends the code, not
-  the `two-factor` middleware. `two_factor_code` holds only the authenticator (TOTP) secret.
+  the `two-factor` middleware. See Login two factor.
 - `TestCase` disables `RequireOneTimePassword`. `StepUpOneTimePasswordTest` re-enables it with
   `$this->app->forgetInstance(...)`.
 - Tests read the code from the faked `OneTimePasswordNotification` (`$notification->code`).
+
+### Login two factor
+`TwoFactorService` owns it, for emailed codes and authenticator (TOTP) apps.
+- Verification lives in the session, bound to the user id, and expires after
+  `auth.two_factor_valid_hours`. After `Auth::login()` as someone else (admin switch), call
+  `markVerified()`.
+- 5 wrong codes lock verification for that user for 15 minutes (429), whatever the IP.
+- Only the saved `two_factor_platform` is enforced. Choosing an authenticator stages it in the
+  session (`PENDING_PLATFORM_KEY`) until `TwoFactorSettingsController::confirm` sees a valid code.
+- The `two-factor` middleware redirects and remembers the page, or returns a 403 with
+  `two_factor_required` for JSON.
+- `two_factor_code` holds only the TOTP secret. Recovery codes turn 2FA off; they don't log in.
 
 ### Models: capability via `Concerns` traits, not inheritance
 `app/Models/Concerns/*` holds single-purpose traits (`HasRoles`, `HasPermissions`, `HasTeams`,

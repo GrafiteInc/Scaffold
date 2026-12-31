@@ -8,6 +8,7 @@ use App\Http\Requests\AdminUserUpdateRequest;
 use App\Models\Invite;
 use App\Models\User;
 use App\Services\InviteService;
+use App\Services\TwoFactorService;
 use App\Services\UserService;
 use App\View\Forms\AdminUserForm;
 use Exception;
@@ -100,6 +101,9 @@ class UserController extends Controller
 
         Auth::login($user);
 
+        // The admin passed their own two factor to reach this route.
+        app(TwoFactorService::class)->markVerified($request, $user);
+
         return redirect()->route('home')->withMessage('You switched users!');
     }
 
@@ -118,7 +122,11 @@ class UserController extends Controller
 
         $request->session()->forget('original_user');
 
+        abort_unless($user, 401);
+
         Auth::login($user);
+
+        app(TwoFactorService::class)->markVerified($request, $user);
 
         return redirect()->route('home')->withMessage('You switched back!');
     }

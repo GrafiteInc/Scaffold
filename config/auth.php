@@ -116,4 +116,16 @@ return [
     */
 
     'password_timeout' => 10800,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Two Factor
+    |--------------------------------------------------------------------------
+    |
+    | How long a session stays verified after two factor (TwoFactorService).
+    | Emailed login codes are one-time passwords, configured in config/otp.php.
+    |
+    */
+
+    'two_factor_valid_hours' => 24,
 ];

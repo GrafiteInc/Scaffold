@@ -5,10 +5,13 @@ namespace App\Providers;
 use App\Models\Team;
 use App\Models\User;
 use Dedoc\Scramble\Scramble;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
         Schedule::alwaysOnOneServer();
 
         $this->defineGates();
+        $this->defineRateLimiters();
 
         Scramble::routes(function (Route $route) {
             return Str::startsWith($route->uri, 'api/');
@@ -75,6 +79,22 @@ class AppServiceProvider extends ServiceProvider
         if (! app()->environment('testing')) {
             URL::forceScheme('https');
         }
+    }
+
+    /**
+     * Named limiters, used as `throttle:{name}` on routes.
+     */
+    protected function defineRateLimiters(): void
+    {
+        // Showing and submitting the two factor page, per user and IP. Wrong codes
+        // are also capped per user in TwoFactorService, whatever the IP.
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)
+            ->by('two-factor:'.$request->user()?->id.'|'.$request->ip()));
+
+        RateLimiter::for('two-factor-resend', fn (Request $request) => [
+            Limit::perMinute(3)->by('two-factor-resend:'.$request->user()?->id.'|'.$request->ip()),
+            Limit::perHour(10)->by('two-factor-resend-hourly:'.$request->user()?->id),
+        ]);
     }
 
     /**
