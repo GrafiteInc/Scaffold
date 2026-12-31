@@ -41,7 +41,7 @@ class ThreadChat extends Component
 
         $thread = $this->thread();
 
-        if ($thread && $thread->unansweredMessages()->isNotEmpty()) {
+        if ($thread?->isAwaitingReply()) {
             $this->addError('message', __('conversation.awaiting_reply'));
 
             return;
@@ -70,7 +70,7 @@ class ThreadChat extends Component
     {
         $thread = $this->thread();
 
-        if ($thread && $thread->unansweredMessages()->isNotEmpty()) {
+        if ($thread?->isAwaitingReply()) {
             RespondToThread::dispatch($thread);
         }
     }
@@ -91,7 +91,7 @@ class ThreadChat extends Component
         return view('livewire.thread-chat', [
             'thread' => $thread,
             'messages' => $thread ? $thread->recentMessages(200) : collect(),
-            'awaitingReply' => $thread && $thread->unansweredMessages()->isNotEmpty(),
+            'awaitingReply' => (bool) $thread?->isAwaitingReply(),
             'timezone' => auth()->user()->timezone ?? config('app.timezone'),
         ]);
     }

@@ -320,7 +320,9 @@ Both go through `App\Services\ConversationService`:
     must stay above it.
   - With `QUEUE_CONNECTION=sync` (the `.env.example` default and phpunit), `send` blocks until
     the reply exists.
-  - `POST /api/chat` still answers in the request.
+  - `POST /api/chat` answers in the request by default. With `async: true` it returns a 202 and
+    queues the same job (409 while a reply is pending); clients poll
+    `GET /api/chat/threads/{thread}/messages` until `awaiting_reply` is false.
 
 Settings are in `config/conversation.php` (provider→model failover for the `agent` and `fast`
 tiers, thread boundaries, tools). Provider keys are in `config/ai.php`.

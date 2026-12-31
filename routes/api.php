@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->name('api')->group(function () {
 
     Route::prefix('chat')->group(function () {
         Route::get('threads', [ChatController::class, 'threads'])->name('.chat.threads');
+        Route::get('threads/{thread}/messages', [ChatController::class, 'messages'])->whereNumber('thread')->name('.chat.threads.messages');
         Route::post('/', [ChatController::class, 'converse'])->middleware('throttle:30,1')->name('.chat');
     });
 });
