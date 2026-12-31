@@ -30,8 +30,10 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Cashier\Billable;
 use Laravel\Sanctum\HasApiTokens;
 use NotificationChannels\WebPush\HasPushSubscriptions;
+use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
+use Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasPasskeys, MustVerifyEmail
 {
     use Billable;
     use CanAccessFeatures;
@@ -54,6 +56,7 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasThreads;
     use HasTwoFactor;
     use HasUploads;
+    use InteractsWithPasskeys;
     use Notifiable;
     use RequiresPasswordReset;
 

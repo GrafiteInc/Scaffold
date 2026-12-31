@@ -46,6 +46,7 @@
         "shiftonelabs/laravel-sqs-fifo-queue": "^3.0",
         "silviolleite/laravelpwa": "^2.0",
         "spatie/laravel-honeypot": "^4.0",
+        "spatie/laravel-passkeys": "^1.8",
         "symfony/http-client": "^8.0",
         "tightenco/ziggy": "^2.0",
         "yorcreative/laravel-scrubber": "^3.0"

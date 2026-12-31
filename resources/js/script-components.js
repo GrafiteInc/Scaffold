@@ -15,4 +15,5 @@ import "./script-components/ajax-forms";
 import "./script-components/tooltips";
 import "./script-components/clipboard";
 import "./script-components/push";
+import "./script-components/passkeys";
 import "./script-components/warm-cache";

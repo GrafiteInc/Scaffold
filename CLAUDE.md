@@ -222,6 +222,17 @@ Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`
 - Any new way to issue a token or sign in must check `TwoFactorService::isRequiredFor()`.
 - `two_factor_code` holds only the TOTP secret. Recovery codes turn 2FA off; they don't log in.
 
+### Passkeys
+Log in with a passkey instead of a password, on `spatie/laravel-passkeys`.
+- `PasskeyService` wraps the package's actions. Its own routes, controllers and Livewire component
+  aren't used, because they skip the step-up and the disabled check.
+- `Auth\PasskeyLoginController` refuses disabled users and records the login. Two factor still
+  applies afterwards.
+- User > Security > Passkeys is behind the `passkey-change` step-up.
+- The device must verify the user (biometrics or PIN), set in `App\Actions\Passkeys\*`.
+- Passkeys belong to the host in `APP_URL`. Changing that domain invalidates every passkey.
+- The browser side is `script-components/passkeys.js`.
+
 ### Models: capability via `Concerns` traits, not inheritance
 `app/Models/Concerns/*` holds single-purpose traits (`HasRoles`, `HasPermissions`, `HasTeams`,
 `HasSubscription`, `HasTwoFactor`, `HasActivity`, `HasAvatar`, `HasDevices`,

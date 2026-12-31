@@ -76,6 +76,17 @@ Route::middleware([ProtectAgainstSpam::class])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Passkey Auth
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['guest', 'throttle:10,1'])->prefix('passkeys')->group(function () {
+    Route::post('options', [Auth\PasskeyLoginController::class, 'options'])->name('passkeys.options');
+    Route::post('login', [Auth\PasskeyLoginController::class, 'store'])->name('passkeys.login');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Socialite Auth
 |--------------------------------------------------------------------------
 */

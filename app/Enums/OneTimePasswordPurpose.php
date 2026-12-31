@@ -14,6 +14,7 @@ enum OneTimePasswordPurpose: string
     case EmailChange = 'email-change';
     case TwoFactorChange = 'two-factor-change';
     case ApiTokenCreation = 'api-token-creation';
+    case PasskeyChange = 'passkey-change';
     case AdminSwitch = 'admin-switch';
 
     /**
@@ -27,6 +28,7 @@ enum OneTimePasswordPurpose: string
             self::EmailChange => 'change your email address',
             self::TwoFactorChange => 'change your two factor settings',
             self::ApiTokenCreation => 'create an API token',
+            self::PasskeyChange => 'manage your passkeys',
             self::AdminSwitch => 'log in as another user',
         };
     }

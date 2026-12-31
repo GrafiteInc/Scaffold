@@ -34,6 +34,9 @@
                     @endif
                 </a>
             @endif
+            <a class="btn d-block w-100 btn-outline-secondary mb-3" href="{{ route('user.security.passkeys') }}">
+                <span class="fas fa-fw fa-fingerprint"></span> Passkeys
+            </a>
         </div>
         <div class="col-md-8">
             <h4>Multifactor Authentication</h4>

@@ -22,6 +22,7 @@ use App\Http\Controllers\User\DestroyController;
 use App\Http\Controllers\User\InvitesController;
 use App\Http\Controllers\User\LogoutSessionsController;
 use App\Http\Controllers\User\NotificationsController;
+use App\Http\Controllers\User\PasskeysController;
 use App\Http\Controllers\User\PushSubscriptionController;
 use App\Http\Controllers\User\SecurityController;
 use App\Http\Controllers\User\SettingsController;
@@ -115,6 +116,13 @@ Route::middleware('auth')->group(function () {
                 ->name('user.security');
             Route::put('security', [SecurityController::class, 'update'])
                 ->name('user.security.update');
+
+            Route::prefix('security/passkeys')->middleware('otp:passkey-change')->group(function () {
+                Route::get('/', [PasskeysController::class, 'index'])->name('user.security.passkeys');
+                Route::post('options', [PasskeysController::class, 'options'])->name('user.security.passkeys.options');
+                Route::post('/', [PasskeysController::class, 'store'])->name('user.security.passkeys.store');
+                Route::delete('{passkey}', [PasskeysController::class, 'destroy'])->whereNumber('passkey')->name('user.security.passkeys.destroy');
+            });
 
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('user.api-tokens');
             Route::delete('token/{token}/destroy', [ApiTokenController::class, 'destroy'])->name('user.destroy-token');
