@@ -3,23 +3,28 @@
 @section('page-title', 'Admin: Queue')
 
 @section('admin_content')
+    @php
+        $showFailed = request()->has('failed_page');
+        $failedJobsCount = $failedJobs?->total() ?? 0;
+    @endphp
+
     <div class="row">
         <div class="col-md-12">
             <ul class="nav nav-pills mb-3 rounded p-1 bg-body-tertiary" id="queueSubnav" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="queued-jobs-tab" data-bs-toggle="pill" data-bs-target="#queued-jobs-panel" type="button" role="tab" aria-controls="queued-jobs-panel" aria-selected="true">
+                    <button @class(['nav-link', 'active' => ! $showFailed]) id="queued-jobs-tab" data-bs-toggle="pill" data-bs-target="#queued-jobs-panel" type="button" role="tab" aria-controls="queued-jobs-panel" aria-selected="{{ $showFailed ? 'false' : 'true' }}">
                         Queued Jobs
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="failed-jobs-tab" data-bs-toggle="pill" data-bs-target="#failed-jobs-panel" type="button" role="tab" aria-controls="failed-jobs-panel" aria-selected="false">
+                    <button @class(['nav-link', 'active' => $showFailed]) id="failed-jobs-tab" data-bs-toggle="pill" data-bs-target="#failed-jobs-panel" type="button" role="tab" aria-controls="failed-jobs-panel" aria-selected="{{ $showFailed ? 'true' : 'false' }}">
                         Failed Jobs
                     </button>
                 </li>
             </ul>
 
             <div class="tab-content" id="queueSubnavContent">
-                <div class="tab-pane fade show active" id="queued-jobs-panel" role="tabpanel" aria-labelledby="queued-jobs-tab" tabindex="0">
+                <div @class(['tab-pane fade', 'show active' => ! $showFailed]) id="queued-jobs-panel" role="tabpanel" aria-labelledby="queued-jobs-tab" tabindex="0">
                     <div class="card shadow-sm mb-3">
                         <div class="card-header">Queue Overview</div>
                             <div class="card-body">
@@ -56,14 +61,10 @@
                                         </thead>
                                         <tbody>
                                             @foreach ($queuedJobs as $job)
-                                                @php
-                                                    $payload = json_decode($job->payload, true);
-                                                    $displayName = data_get($payload, 'displayName', 'N/A');
-                                                @endphp
                                                 <tr>
                                                     <td>{{ $job->id }}</td>
                                                     <td>{{ $job->queue }}</td>
-                                                    <td>{{ \Illuminate\Support\Str::limit((string) $displayName, 80) }}</td>
+                                                    <td>{{ \Illuminate\Support\Str::limit($job->display_name ?: 'N/A', 80) }}</td>
                                                     <td class="text-end">
                                                         {!! form()->confirm('Are you sure you want to delete queued job #'.$job->id.'?', 'app.confirmation')
                                                             ->action('delete',
@@ -82,14 +83,14 @@
                     </div>
                 </div>
 
-                <div class="tab-pane fade" id="failed-jobs-panel" role="tabpanel" aria-labelledby="failed-jobs-tab" tabindex="0">
+                <div @class(['tab-pane fade', 'show active' => $showFailed]) id="failed-jobs-panel" role="tabpanel" aria-labelledby="failed-jobs-tab" tabindex="0">
                     <div class="card shadow-sm mb-3">
                         <div class="card-header">Failed Jobs Overview</div>
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                                <p class="mb-0">Failed Jobs: {{ $failedJobs->count() }}</p>
+                                <p class="mb-0">Failed Jobs: {{ $failedJobsCount }}</p>
 
-                                @if ($failedJobs->count() > 0)
+                                @if ($failedJobsCount > 0)
                                     <div class="d-flex gap-2">
                                         {!! form()->action('post',
                                             ['admin.queue.retry-all'],
@@ -112,7 +113,7 @@
                     <div class="card shadow-sm">
                         <div class="card-header">Latest Failed Jobs</div>
                         <div class="card-body">
-                            @if ($failedJobs->isEmpty())
+                            @if ($failedJobsCount === 0)
                                 <p class="mb-0">No failed jobs.</p>
                             @else
                                 <div class="w-100">
@@ -128,15 +129,13 @@
                                         </thead>
                                         <tbody>
                                             @foreach ($failedJobs as $job)
-                                                @php
-                                                    $payload = json_decode($job->payload, true);
-                                                    $displayName = data_get($payload, 'displayName', data_get($payload, 'data.commandName', 'N/A'));
-                                                @endphp
                                                 <tr>
                                                     <td>{{ $job->id }}</td>
                                                     <td>{{ $job->queue }}</td>
-                                                    <td>{{ \Illuminate\Support\Str::limit((string) $displayName, 80) }}</td>
-                                                    <td>{{ \Illuminate\Support\Str::limit((string) $job->exception, 120) }}</td>
+                                                    <td>{{ \Illuminate\Support\Str::limit($job->display_name ?: 'N/A', 80) }}</td>
+                                                    <td v-pre>
+                                                        <a href="{{ route('admin.queue.show', $job->id) }}">{{ \Illuminate\Support\Str::limit((string) $job->exception, 120) }}</a>
+                                                    </td>
                                                     <td class="text-end">
                                                         <div class="d-inline-flex gap-2">
                                                             {!! form()->action('post',
@@ -157,6 +156,9 @@
                                             @endforeach
                                         </tbody>
                                     </table>
+                                </div>
+                                <div class="mt-3">
+                                    {{ $failedJobs->links() }}
                                 </div>
                             @endif
                         </div>

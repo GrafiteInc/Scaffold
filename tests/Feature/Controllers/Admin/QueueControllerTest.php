@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Controllers\Admin;
 
+use App\Jobs\RetryFailedJobs;
 use App\Models\FailedJob;
 use App\Models\Job;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -72,34 +74,71 @@ class QueueControllerTest extends TestCase
         $response->assertDontSee('Queued-11');
     }
 
-    public function test_retry_all_retries_failed_jobs_in_deterministic_id_order()
+    public function test_index_paginates_failed_jobs_without_reading_payloads_or_whole_traces()
     {
-        FailedJob::factory()->create([
-            'queue' => 'default',
-            'exception' => 'First failure',
-        ]);
-        FailedJob::factory()->create([
-            'queue' => 'emails',
-            'exception' => 'Second failure',
+        FailedJob::factory()->count(26)->create([
+            'payload' => json_encode(['displayName' => 'App\\Jobs\\Import', 'data' => ['command' => 'secret-token']]),
+            'exception' => str_repeat('x', 5000),
         ]);
 
-        $failedJobIds = array_map(
-            fn ($id) => (string) $id,
-            FailedJob::query()->orderBy('id')->pluck('id')->all()
-        );
+        $response = $this->get(route('admin.queue.index', ['failed_page' => 1]))
+            ->assertOk()
+            ->assertSee('Failed Jobs: 26')
+            ->assertSee('App\Jobs\Import')
+            ->assertDontSee('secret-token');
 
-        Artisan::spy();
+        $page = $response->viewData('failedJobs');
+        $this->assertCount(25, $page);
+        $this->assertSame(150, strlen($page->first()->exception));
+        $this->assertObjectNotHasProperty('payload', $page->first());
+    }
 
-        $response = $this->post(route('admin.queue.retry-all'));
+    public function test_index_goes_to_the_last_page_when_the_page_is_gone()
+    {
+        FailedJob::factory()->create();
 
-        $response->assertRedirect();
-        $response->assertSessionHas('message', 'Retrying all failed jobs.');
+        $this->get(route('admin.queue.index', ['failed_page' => 2]))
+            ->assertRedirect(route('admin.queue.index', ['failed_page' => 1]));
+    }
 
-        Artisan::shouldHaveReceived('call')
-            ->once()
-            ->with('queue:retry', [
-                'id' => $failedJobIds,
-            ]);
+    public function test_show_has_the_whole_exception_but_not_the_payload()
+    {
+        $job = FailedJob::factory()->create([
+            'payload' => json_encode(['displayName' => 'Import', 'data' => ['command' => 'secret-token']]),
+            'exception' => str_repeat('x', 500).' the end',
+        ]);
+
+        $this->get(route('admin.queue.show', $job->id))
+            ->assertOk()
+            ->assertSee('Import')
+            ->assertSee('the end')
+            ->assertDontSee('secret-token');
+
+        $this->get(route('admin.queue.show', $job->id + 1))->assertNotFound();
+    }
+
+    public function test_retry_all_is_queued()
+    {
+        Bus::fake();
+        FailedJob::factory()->count(2)->create();
+
+        $this->post(route('admin.queue.retry-all'))
+            ->assertRedirect()
+            ->assertSessionHas('message', 'Retrying all failed jobs.');
+
+        Bus::assertDispatched(RetryFailedJobs::class, fn ($job) => $job->throughId === FailedJob::max('id'));
+    }
+
+    public function test_retry_all_puts_the_jobs_back_on_their_queues()
+    {
+        FailedJob::factory()->count(RetryFailedJobs::BATCH_SIZE + 1)->create(['queue' => 'emails']);
+        $lastId = FailedJob::max('id');
+        $later = FailedJob::factory()->create();
+
+        (new RetryFailedJobs($lastId))->handle();
+
+        $this->assertSame([$later->id], FailedJob::pluck('id')->all());
+        $this->assertSame(RetryFailedJobs::BATCH_SIZE + 1, Job::where('queue', 'emails')->count());
     }
 
     public function test_retry_retries_single_failed_job_by_uuid()
