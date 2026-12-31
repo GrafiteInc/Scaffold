@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -54,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Paginator::useBootstrap();
+
+        // grafite/archive 1.1 registers a views folder it doesn't ship, which
+        // makes `view:cache`, and so `optimize` in every deploy, fail.
+        View::replaceNamespace('archive', []);
 
         Schedule::alwaysOnOneServer();
 

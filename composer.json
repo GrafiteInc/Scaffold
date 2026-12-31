@@ -16,6 +16,7 @@
         "bepsvpt/secure-headers": "^9.0",
         "dedoc/scramble": "^0.13.0",
         "erag/laravel-disposable-email": "^5.2",
+        "grafite/archive": "^1.1",
         "grafite/auth": "^1.0",
         "grafite/blacksmith": "^1.0",
         "grafite/charts": "^3.0",

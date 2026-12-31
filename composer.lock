@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a6e636f49689780c2a4fdc60609ff023",
+    "content-hash": "f307e798eef82b21d7b2812770164904",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1986,6 +1986,66 @@
                 }
             ],
             "time": "2025-12-03T09:33:47+00:00"
+        },
+        {
+            "name": "grafite/archive",
+            "version": "v1.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/GrafiteInc/Archive.git",
+                "reference": "7d7670db975a76f469efba0c95549feb480948ef"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/GrafiteInc/Archive/zipball/7d7670db975a76f469efba0c95549feb480948ef",
+                "reference": "7d7670db975a76f469efba0c95549feb480948ef",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/collections": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.1"
+            },
+            "require-dev": {
+                "laravel/pint": "~1.30.7|^1.32.2",
+                "mockery/mockery": "^1.0",
+                "orchestra/testbench": "^10.0|^11.0",
+                "phpunit/phpunit": "^11.5.50"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Grafite\\Archive\\GrafiteArchiveProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Grafite\\Archive\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Matt Lantz",
+                    "email": "mattlantz@gmail.com"
+                }
+            ],
+            "description": "A simple tool for handling periodic archiving of data in Laravel applications.",
+            "keywords": [
+                "archiving",
+                "data management",
+                "laravel"
+            ],
+            "support": {
+                "issues": "https://github.com/GrafiteInc/Archive/issues",
+                "source": "https://github.com/GrafiteInc/Archive/tree/v1.1.1"
+            },
+            "time": "2026-12-23T05:02:46+00:00"
         },
         {
             "name": "grafite/auth",

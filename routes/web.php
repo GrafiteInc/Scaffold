@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\ArchivesController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\QueueController;
 use App\Http\Controllers\Admin\RoleController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\User\PushSubscriptionController;
 use App\Http\Controllers\User\SecurityController;
 use App\Http\Controllers\User\SettingsController;
 use App\Http\Controllers\User\TwoFactorSettingsController;
+use App\Services\ArchiveService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -274,6 +276,23 @@ Route::middleware('auth')->group(function () {
                 Route::delete('{signup}', [AdminWaitlistController::class, 'destroy'])
                     ->middleware(['permissions:waitlist.delete'])
                     ->name('destroy');
+            });
+
+            /*
+            |--------------------------------------------------------------------------
+            | Archives (grafite/archive)
+            |--------------------------------------------------------------------------
+            */
+            Route::prefix('archives')->name('admin.archives.')->where(['archive' => ArchiveService::FILE_PATTERN])->group(function () {
+                Route::get('/', [ArchivesController::class, 'index'])
+                    ->middleware(['permissions:archives.view'])
+                    ->name('index');
+                Route::get('{archive}', [ArchivesController::class, 'show'])
+                    ->middleware(['permissions:archives.view'])
+                    ->name('show');
+                Route::post('{archive}/restore', [ArchivesController::class, 'restore'])
+                    ->middleware(['permissions:archives.restore'])
+                    ->name('restore');
             });
 
             Route::resource('users', UserController::class, ['as' => 'admin', 'middleware' => ['permissions:users']]);

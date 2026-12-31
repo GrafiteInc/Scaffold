@@ -124,6 +124,17 @@ On login, register, invite register, forgot password and the waitlist. Off until
 - To protect another public form, add both. Its page must use `layouts/guest`, which loads the script.
 - Password logins through the API have no widget; they rely on their rate limits.
 
+### Archives
+`grafite/archive` exports old rows to encrypted files (`php artisan archive:run --before=...`). It
+never deletes the rows, and nothing schedules it.
+- `ArchiveService` reads and restores them, for Admin > Archives (`permissions:archives.*`).
+- Only models in `archive.models` are shown or restored. To add one: the `Archiveable` trait, an
+  index on `(created_at, id)`, and the config entry.
+- Restoring is queued (`RestoreArchive`). It only adds missing rows, never changes existing ones,
+  and fires no model events.
+- Archives leave out a model's `$hidden` fields, so a model with hidden columns can be viewed but
+  not restored.
+
 ### Waitlist (early access)
 A landing page with an email signup, for collecting interest while registration is closed.
 - `WAITLIST=true` (`general.waitlist_enabled`) makes `/` render `pages.waitlist`. It is always at `/waitlist`.
