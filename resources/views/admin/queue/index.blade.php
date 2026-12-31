@@ -133,7 +133,7 @@
                                                     <td>{{ $job->id }}</td>
                                                     <td>{{ $job->queue }}</td>
                                                     <td>{{ \Illuminate\Support\Str::limit($job->display_name ?: 'N/A', 80) }}</td>
-                                                    <td v-pre>
+                                                    <td>
                                                         <a href="{{ route('admin.queue.show', $job->id) }}">{{ \Illuminate\Support\Str::limit((string) $job->exception, 120) }}</a>
                                                     </td>
                                                     <td class="text-end">

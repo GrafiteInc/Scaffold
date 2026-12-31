@@ -27,7 +27,7 @@
                     </thead>
                     <tbody>
                         @foreach ($archives as $archive)
-                            <tr v-pre>
+                            <tr>
                                 <td>
                                     {{ $archive['file'] }}
                                     @unless ($archive['encrypted'])

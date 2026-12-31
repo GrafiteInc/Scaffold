@@ -29,7 +29,7 @@
                     <tbody>
                         @foreach ($passkeys as $passkey)
                             <tr>
-                                <td v-pre>{{ $passkey->name }}</td>
+                                <td>{{ $passkey->name }}</td>
                                 <td class="d-none d-md-table-cell">
                                     {{ $passkey->last_used_at ? 'Last used '.$passkey->last_used_at->diffForHumans() : 'Not used yet' }}
                                 </td>

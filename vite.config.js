@@ -25,11 +25,6 @@ export default defineConfig(({ command }) => ({
             deleteOriginFile: false // Keeps uncompressed versions for compatibility
         }),
     ],
-    resolve: {
-        alias: {
-            vue: "vue/dist/vue.esm-bundler.js",
-        },
-    },
     css: {
         postcss: {
             // Only strip unused CSS on production builds, never during `vite dev`.

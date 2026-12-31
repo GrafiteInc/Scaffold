@@ -20,7 +20,7 @@
         <x-forms.image-upload></x-forms.image-upload>
     </div>
 
-    <copy-button message="Ok so we have Vue!">Test Button</copy-button>
+    <div data-vue="CopyButton" data-vue-props="{{ json_encode(['message' => 'Ok so we have Vue!']) }}">Test Button</div>
 
     <div class="mt-5">
         <x-html-tilt glare="true">

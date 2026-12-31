@@ -1,6 +1,5 @@
 /**
- * Passkeys (WebAuthn). Listens on the document because mounting Vue replaces
- * the page's elements.
+ * Passkeys (WebAuthn).
  *
  *   [data-passkey-login]     the "Passkey" button on the login page
  *   [data-passkey-register]  wraps the form that names a new passkey

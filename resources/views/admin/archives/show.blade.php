@@ -20,7 +20,7 @@
             @if ($archive['restore_problem'])
                 <div class="alert alert-warning">This archive can't be restored. {{ $archive['restore_problem'] }}</div>
             @endif
-            <dl class="row mb-0" v-pre>
+            <dl class="row mb-0">
                 <dt class="col-sm-3">Model</dt>
                 <dd class="col-sm-9">{{ $archive['model'] }}</dd>
                 <dt class="col-sm-3">Records</dt>
@@ -41,7 +41,7 @@
         <div class="card-header">Records</div>
         <div class="card-body">
             @forelse ($records as $record)
-                <details class="border-bottom py-2" v-pre>
+                <details class="border-bottom py-2">
                     <summary>
                         #{{ $record['id'] ?? $records->firstItem() + $loop->index }}
                         <span class="text-body-secondary">{{ $record['created_at'] ?? '' }}</span>

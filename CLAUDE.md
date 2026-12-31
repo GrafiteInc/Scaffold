@@ -280,6 +280,15 @@ subtle-shade alerts/badges), ported from Grafene. `resources/sass/app.scss` sets
 `app/View/Charts/*` extends the shared `CanChart` base and produces `grafite/charts` chart
 config; paired Blade-facing wrappers live in `app/View/Components/Charts/`.
 
+### Vue components are mounted one by one
+Add the component to `components` in `resources/js/vue-components.js`, then use it in Blade with
+`<div data-vue="CopyButton" data-vue-props="{{ json_encode([...]) }}">Label</div>`. The element's text
+becomes the default slot.
+- Never mount Vue on `#app` or on anything holding server-rendered content. It compiles that HTML as
+  a template, so `{{ }}` in a user's name runs as code. Blade's escaping doesn't stop it.
+- The bundle uses Vue's runtime-only build, which can't compile templates. Don't alias `vue` to a
+  full build. `tests/Unit/VueMountTest.php` guards both rules.
+
 ### Livewire is used sparingly
 Livewire 4. Only `app/Livewire/` (`Cart`, `NotificationBadge`, `ThreadChat`, `UserSettings`):
 most interactivity goes through Grafite view components instead of full Livewire components.
@@ -372,9 +381,6 @@ to `conversation.tools`; no vector infrastructure ships yet (MySQL, SQLite in te
 - `Assistant::fake([...])->preventStrayPrompts()`
 - `Assistant::fake([new ToolCall('id', 'ToolName', [...]), 'text'])` actually runs the tool
 - `ThreadRelevance::fake([['related' => false, 'reason' => '...']])` and `ThreadSummarizer::fake(...)`
-
-`resources/views/chat/index.blade.php` wraps the chat in `v-pre` because Vue mounts on `#app`
-and would otherwise compile chat content as a template.
 
 ### API docs are generated, not hand-maintained
 `dedoc/scramble` auto-generates OpenAPI docs from `app/Http/Controllers/Api/*` and

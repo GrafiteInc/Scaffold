@@ -40,7 +40,7 @@
     <div class="card shadow-sm">
         <div class="card-header">Exception</div>
         <div class="card-body">
-            <pre class="mb-0" v-pre>{{ $job->exception }}</pre>
+            <pre class="mb-0">{{ $job->exception }}</pre>
         </div>
     </div>
 @stop
