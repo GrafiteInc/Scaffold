@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Support\Collection;
 
 class ActivityService
@@ -18,12 +19,13 @@ class ActivityService
      * Create an activity record.
      *
      * @param  string  $description
+     * @param  User|null  $user  who it belongs to, when nobody is signed in yet
      * @return Activity
      */
-    public function log($description = '')
+    public function log($description = '', ?User $user = null)
     {
         $payload = [
-            'user_id' => auth()->id(),
+            'user_id' => $user->id ?? auth()->id(),
             'description' => $description,
             'request' => [
                 'url' => request()->url(),

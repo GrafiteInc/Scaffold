@@ -140,6 +140,31 @@ class TwoFactorService
      */
     public function attempt(Request $request, User $user, ?string $input): bool
     {
+        $verified = $this->check($user, $input, fn (string $code) => $this->otp->verify($user, OneTimePasswordPurpose::Login, $code));
+
+        if ($verified) {
+            $this->markVerified($request, $user);
+        }
+
+        return $verified;
+    }
+
+    /**
+     * Check a code for a login without a session (DeviceLoginService), against
+     * the token its emailed code was sent with. Counts towards the same limit.
+     *
+     * @throws ThrottleRequestsException once the attempt limit is reached
+     */
+    public function checkDeviceCode(User $user, ?string $input, ?string $otpToken): bool
+    {
+        return $this->check($user, $input, fn (string $code) => $this->otp->verifyToken($user, OneTimePasswordPurpose::DeviceLogin, $otpToken, $code));
+    }
+
+    /**
+     * @param  callable(string): bool  $verifyEmailCode
+     */
+    protected function check(User $user, ?string $input, callable $verifyEmailCode): bool
+    {
         $key = $this->attemptKey($user);
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
@@ -150,9 +175,8 @@ class TwoFactorService
 
         $code = trim((string) $input);
 
-        if ($this->codeIsValid($user, $code)) {
+        if ($this->codeIsValid($user, $code, $verifyEmailCode)) {
             RateLimiter::clear($key);
-            $this->markVerified($request, $user);
 
             return true;
         }
@@ -178,14 +202,14 @@ class TwoFactorService
         );
     }
 
-    protected function codeIsValid(User $user, string $code): bool
+    protected function codeIsValid(User $user, string $code, callable $verifyEmailCode): bool
     {
         if (ctype_digit($code) === false) {
             return false;
         }
 
         return match ($user->two_factor_platform) {
-            'email' => $this->otp->verify($user, OneTimePasswordPurpose::Login, $code),
+            'email' => $verifyEmailCode($code),
             'authenticator' => $this->verifyAuthenticatorCode($user->two_factor_code, $code),
             default => false,
         };

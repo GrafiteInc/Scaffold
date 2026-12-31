@@ -16,7 +16,12 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::post('device-login', [ApiDeviceLoginController::class, 'create'])->name('device.login');
+Route::post('device-login', [ApiDeviceLoginController::class, 'create'])
+    ->middleware('throttle:device-login')
+    ->name('device.login');
+Route::post('device-login/verify', [ApiDeviceLoginController::class, 'verify'])
+    ->middleware('throttle:device-login-verify')
+    ->name('device.login.verify');
 
 Route::middleware('auth:sanctum')->name('api')->group(function () {
     Route::prefix('users')->group(function () {

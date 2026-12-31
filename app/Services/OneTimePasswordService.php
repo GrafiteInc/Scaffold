@@ -15,18 +15,34 @@ use Illuminate\Validation\ValidationException;
  * Issues and verifies emailed one-time codes, for the email 2FA login and for
  * step-up confirmation of sensitive actions (RequireOneTimePassword).
  *
- * A code is bound to the challenge token kept in the issuing session, only an
+ * A code is bound to a challenge token, kept in the issuing session (or, where
+ * there is no session, by whoever called send()). Only an
  * HMAC of it is stored, issuing a new code expires the previous one, and a code
  * is thrown away after `otp.max_attempts` wrong guesses.
  */
 class OneTimePasswordService
 {
     /**
-     * Send a new code, expiring any earlier one for this purpose.
+     * Send a new code for this session, expiring any earlier one for this purpose.
      *
      * @throws ValidationException when the resend cooldown hasn't passed
      */
     public function issue(User $user, OneTimePasswordPurpose $purpose): OneTimePassword
+    {
+        $otp = $this->send($user, $purpose);
+
+        session()->put($this->challengeKey($purpose), $otp->token);
+
+        return $otp;
+    }
+
+    /**
+     * Send a new code without tying it to a session. The caller keeps the
+     * token and passes it to verifyToken().
+     *
+     * @throws ValidationException when the resend cooldown hasn't passed
+     */
+    public function send(User $user, OneTimePasswordPurpose $purpose): OneTimePassword
     {
         $wait = $this->cooldownRemaining($user, $purpose);
 
@@ -54,11 +70,9 @@ class OneTimePasswordService
             'ip' => request()?->ip(),
         ]);
 
-        session()->put($this->challengeKey($purpose), $token);
-
         $user->notify(new OneTimePasswordNotification($code, $purpose, $ttl));
 
-        activity('One-time code issued: '.$purpose->value);
+        activity('One-time code issued: '.$purpose->value, $user);
 
         return $otp;
     }
@@ -88,8 +102,20 @@ class OneTimePasswordService
      */
     public function verify(User $user, OneTimePasswordPurpose $purpose, mixed $code): bool
     {
-        $token = session()->get($this->challengeKey($purpose));
+        $verified = $this->verifyToken($user, $purpose, session()->get($this->challengeKey($purpose)), $code);
 
+        if ($verified) {
+            session()->forget($this->challengeKey($purpose));
+        }
+
+        return $verified;
+    }
+
+    /**
+     * Check a code against the challenge token from send().
+     */
+    public function verifyToken(User $user, OneTimePasswordPurpose $purpose, mixed $token, mixed $code): bool
+    {
         if (! is_string($token) || ! is_string($code) || $code === '') {
             return false;
         }
@@ -129,12 +155,11 @@ class OneTimePasswordService
 
         if ($locked) {
             OneTimePasswordLocked::dispatch($user, $purpose, request()?->ip());
-            activity('One-time code locked after too many attempts: '.$purpose->value);
+            activity('One-time code locked after too many attempts: '.$purpose->value, $user);
         }
 
         if ($verified) {
-            session()->forget($this->challengeKey($purpose));
-            activity('One-time code verified: '.$purpose->value);
+            activity('One-time code verified: '.$purpose->value, $user);
         }
 
         return $verified;

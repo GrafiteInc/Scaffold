@@ -34,17 +34,18 @@ class OneTimePasswordNotification extends Notification
      */
     public function toMail($notifiable): MailMessage
     {
-        $isLogin = $this->purpose === OneTimePasswordPurpose::Login;
-
-        $url = $isLogin
-            ? route('verification.two-factor.code')
-            : route('otp.challenge', $this->purpose);
+        // A device login code goes into the app asking for it, so it has no page to link to.
+        $url = match (true) {
+            $this->purpose === OneTimePasswordPurpose::Login => route('verification.two-factor.code'),
+            $this->purpose->isStepUp() => route('otp.challenge', $this->purpose),
+            default => null,
+        };
 
         return (new MailMessage)
-            ->subject($isLogin ? 'Your login code' : 'Your confirmation code')
+            ->subject($this->purpose->isStepUp() ? 'Your confirmation code' : 'Your login code')
             ->greeting('Hello '.$notifiable->name)
             ->line('Use this code to '.$this->purpose->label().': '.$this->code)
-            ->action('Enter the code', $url)
+            ->when($url, fn (MailMessage $mail) => $mail->action('Enter the code', $url))
             ->line('The code expires in '.$this->ttl.' minutes.')
             ->line('If this wasn\'t you, we recommend changing your password immediately.');
     }

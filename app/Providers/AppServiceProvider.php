@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // Declared in routes/ai.php instead, where approving a client needs two factor.
+        Passport::ignoreRoutes();
+
         Cashier::calculateTaxes();
         Cashier::keepPastDueSubscriptionsActive();
         Cashier::useCustomerModel(User::class);
@@ -101,6 +104,16 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by('two-factor-resend:'.$request->user()?->id.'|'.$request->ip()),
             Limit::perHour(10)->by('two-factor-resend-hourly:'.$request->user()?->id),
         ]);
+
+        // API device login: password guesses per account and IP, and per IP overall.
+        RateLimiter::for('device-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('device-login:'.Str::lower(trim((string) $request->str('email'))).'|'.$request->ip()),
+            Limit::perMinute(20)->by('device-login-ip:'.$request->ip()),
+        ]);
+
+        // Wrong codes are also capped per user in TwoFactorService, whatever the IP.
+        RateLimiter::for('device-login-verify', fn (Request $request) => Limit::perMinute(10)
+            ->by('device-login-verify:'.$request->ip()));
     }
 
     /**

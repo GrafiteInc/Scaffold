@@ -204,6 +204,10 @@ Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`
   session (`PENDING_PLATFORM_KEY`) until `TwoFactorSettingsController::confirm` sees a valid code.
 - The `two-factor` middleware redirects and remembers the page, or returns a 403 with
   `two_factor_required` for JSON.
+- **API device login** has no session, so `DeviceLoginService` answers a 2FA user's
+  `POST api/device-login` with a 202 and a one-use `challenge`, and `device-login/verify` trades it
+  and the code for the Sanctum token.
+- Any new way to issue a token or sign in must check `TwoFactorService::isRequiredFor()`.
 - `two_factor_code` holds only the TOTP secret. Recovery codes turn 2FA off; they don't log in.
 
 ### Models: capability via `Concerns` traits, not inheritance
@@ -280,6 +284,8 @@ Auth is OAuth 2.1 via Laravel Passport: `Mcp::oauthRoutes()` publishes discovery
 registration, the `api` guard in `config/auth.php` is Passport-backed and used **only** by MCP,
 and the REST API keeps using Sanctum (`auth:sanctum`). `User` deliberately uses Sanctum's
 `HasApiTokens` only — Passport's guard does not need its trait, and the two traits conflict.
+Passport's own routes are off (`Passport::ignoreRoutes()`); `routes/ai.php` declares the OAuth
+ones so that approving a client requires `two-factor`. The device code grant has no routes.
 The OAuth consent page is `resources/views/mcp/authorize.blade.php`. Allowed OAuth redirect
 domains are in `config/mcp.php`. Deploys need `php artisan passport:keys` once (keys are
 gitignored). Test tools with `UsersServer::actingAs($user)->tool(SomeTool::class, [...])`, and
