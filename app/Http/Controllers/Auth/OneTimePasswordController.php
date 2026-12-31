@@ -64,6 +64,6 @@ class OneTimePasswordController extends Controller
 
     protected function ensureStepUp(OneTimePasswordPurpose $purpose): void
     {
-        abort_if($purpose === OneTimePasswordPurpose::Login, 404);
+        abort_unless($purpose->isStepUp(), 404);
     }
 }

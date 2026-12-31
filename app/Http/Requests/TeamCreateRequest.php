@@ -24,6 +24,12 @@ class TeamCreateRequest extends FormRequest
      */
     public function rules()
     {
-        return Team::$rules;
+        return array_merge(Team::$rules, [
+            'avatar' => [
+                'nullable',
+                'image',
+                'max:'.config('general.max_upload_size'),
+            ],
+        ]);
     }
 }

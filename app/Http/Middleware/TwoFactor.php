@@ -2,36 +2,46 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\TwoFactorService;
 use Closure;
 use Illuminate\Http\Request;
-use PragmaRX\Google2FALaravel\Support\Authenticator;
 
 class TwoFactor
 {
+    public const MESSAGE = 'Two factor verification is required.';
+
+    public function __construct(
+        protected TwoFactorService $twoFactor,
+    ) {}
+
     /**
-     * Handle an incoming request.
+     * Require the current session to have completed two factor.
      *
      * @return mixed
      */
     public function handle(Request $request, Closure $next)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
-        if ($user->notConfirmedTwoFactor()) {
-            // The code is sent by the verification page (TwoFactorController).
-            if ($user->usesTwoFactor('email')) {
-                return redirect(route('verification.two-factor.code'));
-            }
-
-            if ($user->usesTwoFactor('authenticator')) {
-                $authenticator = app(Authenticator::class)->boot($request);
-
-                if (! $authenticator->isAuthenticated()) {
-                    return redirect(route('verification.two-factor'));
-                }
-            }
+        if (! $user || ! $this->twoFactor->isRequiredFor($user)) {
+            return $next($request);
         }
 
-        return $next($request);
+        if ($this->twoFactor->isVerified($request, $user)) {
+            $this->twoFactor->recordActivity($request);
+
+            return $next($request);
+        }
+
+        if ($request->is('ajax/*') || $request->expectsJson()) {
+            return response()->json([
+                'message' => self::MESSAGE,
+                'two_factor_required' => true,
+            ], 403);
+        }
+
+        // The code is sent by the verification page (TwoFactorController), which
+        // returns to the page asked for here.
+        return redirect()->guest(route('verification.two-factor.code'));
     }
 }

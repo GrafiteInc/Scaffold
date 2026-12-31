@@ -61,6 +61,13 @@ return [
         'secret' => env('HCAPTCHA_SECRET'),
     ],
 
+    // Cloudflare Turnstile on the public forms. Off until both keys are set.
+    'turnstile' => [
+        'key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+        'enabled' => env('TURNSTILE_SITE_KEY') && env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'fathom' => [
         'key' => env('FATHOM_KEY'),
     ],

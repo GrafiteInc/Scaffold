@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\OneTimePasswordPurpose;
 use App\Http\Controllers\Controller;
 use App\Services\OneTimePasswordService;
+use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use PragmaRX\Google2FALaravel\Support\Authenticator;
 
 class TwoFactorController extends Controller
 {
     public function __construct(
+        protected TwoFactorService $twoFactor,
         protected OneTimePasswordService $otp,
     ) {}
 
@@ -24,7 +25,7 @@ class TwoFactorController extends Controller
     {
         $user = $request->user();
 
-        if ($user->usesTwoFactor('email')) {
+        if ($user->two_factor_platform === 'email') {
             $this->otp->issueIfNeeded($user, OneTimePasswordPurpose::Login);
         }
 
@@ -36,23 +37,14 @@ class TwoFactorController extends Controller
      */
     public function verify(Request $request): RedirectResponse
     {
-        $user = $request->user();
+        $request->validate([
+            'one_time_password' => 'required|string|max:20',
+        ]);
 
-        if ($user->usesTwoFactor('email')
-            && ! $this->otp->verify($user, OneTimePasswordPurpose::Login, $request->input('one_time_password'))
-        ) {
-            return back()->withErrors(['one_time_password' => 'That code is invalid or has expired.']);
+        if (! $this->twoFactor->attempt($request, $request->user(), $request->input('one_time_password'))) {
+            return redirect()->route('verification.two-factor.code')
+                ->withErrors(['one_time_password' => 'That code is invalid or has expired.']);
         }
-
-        if ($user->usesTwoFactor('authenticator')) {
-            $authenticator = app(Authenticator::class)->boot($request);
-
-            if (! $authenticator->isAuthenticated()) {
-                abort(401, 'Invalid code.');
-            }
-        }
-
-        $user->validateTwoFactorCode();
 
         return $this->verified();
     }
@@ -62,11 +54,11 @@ class TwoFactorController extends Controller
      */
     public function resend(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->usesTwoFactor('email'), 404);
+        abort_unless($request->user()->two_factor_platform === 'email', 404);
 
         $this->otp->issue($request->user(), OneTimePasswordPurpose::Login);
 
-        return back()->withMessage('A new code is on its way.');
+        return redirect()->route('verification.two-factor.code')->withMessage('A new code is on its way.');
     }
 
     /**
@@ -74,6 +66,6 @@ class TwoFactorController extends Controller
      */
     public function verified(): RedirectResponse
     {
-        return redirect()->route('dashboard')->withMessage('Two Factor verified.');
+        return redirect()->intended(route('dashboard'))->withMessage('Two Factor verified.');
     }
 }

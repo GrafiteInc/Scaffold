@@ -27,6 +27,11 @@ class TeamUpdateRequest extends FormRequest
             'name' => [
                 'required',
             ],
+            'avatar' => [
+                'nullable',
+                'image',
+                'max:'.config('general.max_upload_size'),
+            ],
         ];
     }
 }

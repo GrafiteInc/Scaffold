@@ -31,9 +31,12 @@ class InvitesController extends Controller
      */
     public function accept(Request $request, Invite $invite)
     {
+        abort_unless($invite->isFor($request->user()), 404);
+        abort_unless(in_array($invite->relationship, Invite::RELATIONSHIPS, true), 404);
+
         $relationship = $invite->relationship;
 
-        $request->user()->$relationship()->attach($invite->model_id);
+        $request->user()->$relationship()->syncWithoutDetaching([$invite->model_id]);
 
         activity('Invite accepted.');
 
@@ -49,8 +52,10 @@ class InvitesController extends Controller
      *
      * @return RedirectResponse
      */
-    public function reject(Invite $invite)
+    public function reject(Request $request, Invite $invite)
     {
+        abort_unless($invite->isFor($request->user()), 404);
+
         $subject = 'Invitation Rejected';
         $message = "{$invite->email} politely rejected your inviation.";
 

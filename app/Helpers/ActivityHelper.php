@@ -9,8 +9,8 @@ use App\Services\ActivityService;
 */
 
 if (! function_exists('activity')) {
-    function activity($description)
+    function activity($description, $user = null)
     {
-        return app(ActivityService::class)->log($description);
+        return app(ActivityService::class)->log($description, $user);
     }
 }

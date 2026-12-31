@@ -52,6 +52,9 @@
                     @endforeach
                     </tbody>
                 </table>
+                <div class="mt-3">
+                    {{ $notifications->links() }}
+                </div>
             </div>
         </div>
     @endif

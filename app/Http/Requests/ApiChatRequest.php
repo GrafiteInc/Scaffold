@@ -42,6 +42,10 @@ class ApiChatRequest extends FormRequest
             'new' => [
                 'boolean',
             ],
+            // Answer from the queue: returns 202 at once, then poll the thread's messages for the reply.
+            'async' => [
+                'boolean',
+            ],
         ];
     }
 }

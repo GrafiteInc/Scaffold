@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\RetryFailedJobs;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +15,7 @@ class QueueController extends Controller
     /**
      * Display queue status and failed jobs.
      */
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $schema = DB::connection()->getSchemaBuilder();
 
@@ -21,14 +23,52 @@ class QueueController extends Controller
             ? DB::table('jobs')->count()
             : 0;
         $queuedJobs = $schema->hasTable('jobs')
-            ? DB::table('jobs')->orderBy('id')->limit(10)->get()
+            ? DB::table('jobs')
+                ->select('id', 'queue', 'payload->displayName as display_name')
+                ->orderBy('id')
+                ->limit(10)
+                ->get()
             : collect();
 
-        $failedJobs = $schema->hasTable('failed_jobs')
-            ? DB::table('failed_jobs')->orderBy('failed_at', 'desc')->get()
-            : collect();
+        $failedJobs = $schema->hasTable('failed_jobs') ? $this->failedJobs() : null;
+
+        // Deleting the only job on the last page leads back to a page that's gone.
+        if ($failedJobs?->isEmpty() && $failedJobs->currentPage() > 1) {
+            return redirect($failedJobs->url($failedJobs->lastPage()));
+        }
 
         return view('admin.queue.index')->with(compact('queuedJobsCount', 'queuedJobs', 'failedJobs'));
+    }
+
+    /**
+     * Display a failed job with its whole exception.
+     *
+     * The payload isn't shown: it can hold secrets, such as a password reset link.
+     */
+    public function show(int $failedJob): View
+    {
+        abort_unless(DB::connection()->getSchemaBuilder()->hasTable('failed_jobs'), 404);
+
+        $job = DB::table('failed_jobs')
+            ->select('id', 'uuid', 'connection', 'queue', 'exception', 'failed_at', 'payload->displayName as display_name')
+            ->find($failedJob);
+
+        abort_unless((bool) $job, 404);
+
+        return view('admin.queue.show')->with(compact('job'));
+    }
+
+    /**
+     * A page of failed jobs, newest first. Payloads and stack traces can be
+     * huge, so only what the list shows is read.
+     */
+    protected function failedJobs(): LengthAwarePaginator
+    {
+        return DB::table('failed_jobs')
+            ->select('id', 'uuid', 'queue', 'failed_at', 'payload->displayName as display_name')
+            ->selectRaw('substr(exception, 1, 150) as exception')
+            ->orderByDesc('id')
+            ->paginate(25, pageName: 'failed_page');
     }
 
     /**
@@ -76,15 +116,13 @@ class QueueController extends Controller
             return redirect()->back()->withErrors('Failed jobs table is not available.');
         }
 
-        $failedJobIds = DB::table('failed_jobs')->orderBy('id')->pluck('id')->all();
+        $lastId = DB::table('failed_jobs')->max('id');
 
-        if (empty($failedJobIds)) {
+        if (is_null($lastId)) {
             return redirect()->back()->withErrors('No failed jobs to retry.');
         }
 
-        Artisan::call('queue:retry', [
-            'id' => array_map(fn ($id) => (string) $id, $failedJobIds),
-        ]);
+        RetryFailedJobs::dispatch((int) $lastId);
 
         return redirect()->back()->with('message', 'Retrying all failed jobs.');
     }
@@ -126,7 +164,7 @@ class QueueController extends Controller
             'id' => [$failedJobUuid],
         ]);
 
-        return redirect()->back()->with('message', 'Failed job retry queued.');
+        return redirect()->route('admin.queue.index', ['failed_page' => 1])->with('message', 'Failed job retry queued.');
     }
 
     /**
@@ -144,6 +182,6 @@ class QueueController extends Controller
             return redirect()->back()->withErrors('Failed job was not found.');
         }
 
-        return redirect()->back()->with('message', 'Failed job deleted.');
+        return redirect()->route('admin.queue.index', ['failed_page' => 1])->with('message', 'Failed job deleted.');
     }
 }

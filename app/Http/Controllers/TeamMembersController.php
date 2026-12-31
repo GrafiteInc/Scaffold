@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TeamInviteRequest;
+use App\Http\Requests\TeamMemberUpdateRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\TeamService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -47,11 +48,13 @@ class TeamMembersController extends Controller
         abort_unless($team->hasActiveSubscription() || $team->user->onTrial(), 403, 'Team does not have an active subscription.');
 
         if (! Gate::allows('team-manager', $team)) {
-            return redirect()->route('teams.show', $team->id);
+            return redirect()->route('teams.show', $team->uuid);
         }
 
         $teamLink = $team->route();
         $member = $team->members->find($member->id);
+
+        abort_if(is_null($member), 404);
 
         return view('teams.member-edit')->with(compact('teamLink', 'member', 'team'));
     }
@@ -61,16 +64,20 @@ class TeamMembersController extends Controller
      *
      * @return RedirectResponse
      */
-    public function updateMember(Request $request, Team $team, User $member)
+    public function updateMember(TeamMemberUpdateRequest $request, Team $team, User $member)
     {
         abort_unless($team->hasActiveSubscription() || $team->user->onTrial(), 403, 'Team does not have an active subscription.');
 
-        $membership = $team->members->find($member->id)->membership;
+        abort_unless(Gate::allows('team-manager', $team), 403, 'You do not have permission to do this.');
+
+        $membership = $team->members->find($member->id)?->membership;
+
+        abort_if(is_null($membership), 404);
 
         $route = $team->route();
 
         try {
-            if ($this->service->updateMember($membership, $member, $team, $request->except('_token'))) {
+            if ($this->service->updateMember($membership, $member, $team, $request->validated())) {
                 return redirect($route)->withMessage('Successfully updated');
             }
 
@@ -85,12 +92,14 @@ class TeamMembersController extends Controller
      *
      * @return RedirectResponse
      */
-    public function inviteMember(Request $request, Team $team)
+    public function inviteMember(TeamInviteRequest $request, Team $team)
     {
-        try {
-            $route = $team->route();
+        abort_unless(Gate::allows('team-manager', $team), 403, 'You do not have permission to do this.');
 
-            if ($this->service->invite($team, $request->email)) {
+        $route = $team->route();
+
+        try {
+            if ($this->service->invite($team, $request->validated('email'))) {
                 return redirect($route)->with('message', 'Successfully sent invite');
             }
 
@@ -107,6 +116,8 @@ class TeamMembersController extends Controller
      */
     public function leave(Team $team)
     {
+        abort_unless(Gate::allows('team-member', $team), 403, 'You are not a member of this team.');
+
         try {
             if ($this->service->leave($team)) {
                 return redirect()->route('teams')->with('message', 'Success, your membership was removed');
@@ -125,6 +136,8 @@ class TeamMembersController extends Controller
      */
     public function removeMember(Team $team, User $member)
     {
+        abort_unless(Gate::allows('team-admin', $team), 403, 'You do not have permission to do this.');
+
         $route = $team->route();
 
         try {

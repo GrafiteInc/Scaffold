@@ -101,11 +101,12 @@ class Thread extends Model
      *
      * @return Collection<int, ThreadMessage>
      */
-    public function recentMessages(int $limit, ?int $beforeId = null): Collection
+    public function recentMessages(int $limit, ?int $beforeId = null, ?int $afterId = null): Collection
     {
         return $this->messages()
             ->reorder('id', 'desc')
             ->when($beforeId, fn ($query) => $query->where('id', '<', $beforeId))
+            ->when($afterId, fn ($query) => $query->where('id', '>', $afterId))
             ->limit($limit)
             ->get()
             ->reverse()
@@ -134,5 +135,10 @@ class Thread extends Model
             ->where('role', ThreadMessage::ROLE_USER)
             ->where('id', '>', $lastReplyId)
             ->get();
+    }
+
+    public function isAwaitingReply(): bool
+    {
+        return $this->unansweredMessages()->isNotEmpty();
     }
 }

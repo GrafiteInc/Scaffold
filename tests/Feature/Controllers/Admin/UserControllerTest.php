@@ -155,6 +155,42 @@ class UserControllerTest extends TestCase
         $this->assertEquals(1, $count);
     }
 
+    public function test_store_creates_the_user_with_their_role()
+    {
+        $role = Role::factory()->create();
+
+        $this->post(route('admin.users.store'), [
+            'name' => 'Joe',
+            'email' => 'joe@grafite.ca',
+            'role' => $role->id,
+        ])->assertRedirect()->assertSessionHas('message');
+
+        $this->assertTrue(User::where('email', 'joe@grafite.ca')->sole()->hasRole('member'));
+    }
+
+    public function test_edit_works_for_a_user_without_a_role()
+    {
+        $user = User::factory()->create(['name' => 'Joe']);
+
+        $this->get(route('admin.users.edit', [$user->id]))->assertOk()->assertSee('Joe');
+    }
+
+    public function test_changing_a_role_takes_effect_straight_away()
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::where('name', 'admin')->sole());
+        $this->assertTrue($user->hasRole('admin'));
+
+        $this->put(route('admin.users.update', [$user->id]), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => Role::factory()->create()->id,
+        ])->assertRedirect();
+
+        $this->assertFalse($user->fresh()->hasRole('admin'));
+        $this->assertTrue($user->fresh()->hasRole('member'));
+    }
+
     public function test_login_as_user()
     {
         $role = Role::factory()->create([

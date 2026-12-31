@@ -69,10 +69,16 @@ RUN npm run build
 ############################################
 FROM base AS production
 
+# Uploads are capped at 10MB per file (config general.max_upload_size); keep these in step.
+# A request body may carry up to two files (Dropzone's parallelUploads) plus form fields,
+# hence 25M for the body. The image defaults all three to 100M.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     PHP_OPCACHE_ENABLE=1 \
+    PHP_UPLOAD_MAX_FILE_SIZE=10M \
+    PHP_POST_MAX_SIZE=25M \
+    NGINX_CLIENT_MAX_BODY_SIZE=25M \
     AUTORUN_ENABLED=true \
     AUTORUN_LARAVEL_MIGRATION=false
 

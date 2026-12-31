@@ -22,6 +22,15 @@
 
                 <x-html-divider text="or sign in with" />
 
+                <form method="POST" action="{{ route('passkeys.login') }}" class="mb-3">
+                    @csrf
+                    <input type="hidden" name="passkey">
+                    <input type="hidden" name="remember" value="0">
+                    <button type="button" class="btn btn-outline-primary w-100" data-passkey-login>
+                        <span class="fas fa-fw fa-fingerprint me-2"></span> Passkey
+                    </button>
+                </form>
+
                 <div class="d-flex justify-content-center gap-3">
                     <a href="{{ route('auth.social.redirect', ['provider' => 'google']) }}" class="btn btn-outline-dark">
                         <i class="fa fa-google me-2"></i> Google

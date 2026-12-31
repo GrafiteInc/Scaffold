@@ -16,6 +16,7 @@
         "bepsvpt/secure-headers": "^9.0",
         "dedoc/scramble": "^0.13.0",
         "erag/laravel-disposable-email": "^5.2",
+        "grafite/archive": "^1.1",
         "grafite/auth": "^1.0",
         "grafite/blacksmith": "^1.0",
         "grafite/charts": "^3.0",
@@ -42,9 +43,11 @@
         "pragmarx/recovery": "^0.2.1",
         "predis/predis": "^3.7",
         "pusher/pusher-php-server": "^7.2",
+        "ryangjchandler/laravel-cloudflare-turnstile": "^3.0",
         "shiftonelabs/laravel-sqs-fifo-queue": "^3.0",
         "silviolleite/laravelpwa": "^2.0",
         "spatie/laravel-honeypot": "^4.0",
+        "spatie/laravel-passkeys": "^1.8",
         "symfony/http-client": "^8.0",
         "tightenco/ziggy": "^2.0",
         "yorcreative/laravel-scrubber": "^3.0"
@@ -56,6 +59,7 @@
         "laravel/sail": "^1.14",
         "mockery/mockery": "^1.3",
         "phpunit/phpunit": "^13.0",
+        "recca0120/laravel-erd": "^0.6.0",
         "spatie/laravel-ignition": "^2.0"
     },
     "config": {
@@ -105,6 +109,10 @@
         ],
         "check-style": "vendor/bin/pint --test",
         "fix-style": "vendor/bin/pint",
+        "erd": [
+            "@php -r \"is_dir('public/vendor/laravel-erd') || mkdir('public/vendor/laravel-erd', 0755, true); copy('vendor/recca0120/laravel-erd/resources/dist/erd-editor.esm.js', 'public/vendor/laravel-erd/erd-editor.esm.js'); copy('vendor/recca0120/laravel-erd/resources/dist/erd-editor-shiki-worker.esm.js', 'public/vendor/laravel-erd/erd-editor-shiki-worker.esm.js');\"",
+            "@php artisan erd:generate"
+        ],
         "analyse": "vendor/bin/phpcca analyse app --report-type json --report-file cognitive.json",
         "test": "XDEBUG_MODE=coverage ./vendor/bin/phpunit --coverage-clover clover.xml && php coverage-checker.php clover.xml 50",
         "test-debug": "XDEBUG_MODE=coverage ./vendor/bin/phpunit --coverage-html test-html"

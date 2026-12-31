@@ -116,4 +116,20 @@ return [
     */
 
     'password_timeout' => 10800,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Two Factor
+    |--------------------------------------------------------------------------
+    |
+    | How long a session stays verified after two factor (TwoFactorService).
+    | Emailed login codes are one-time passwords, configured in config/otp.php.
+    |
+    */
+
+    'two_factor_valid_hours' => 24,
+
+    // Ask for two factor again after this many minutes without activity, 15 or 30
+    // for example. 0 turns it off. Background polling doesn't count as activity.
+    'two_factor_idle_minutes' => (int) env('TWO_FACTOR_IDLE_MINUTES', 0),
 ];

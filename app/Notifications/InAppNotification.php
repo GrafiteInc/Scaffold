@@ -71,9 +71,13 @@ class InAppNotification extends Notification
      */
     protected function shouldPush($notifiable)
     {
-        return (bool) $notifiable->allow_push_notifications
-            && method_exists($notifiable, 'pushSubscriptions')
-            && $notifiable->pushSubscriptions()->exists();
+        if (! $notifiable->allow_push_notifications || ! method_exists($notifiable, 'pushSubscriptions')) {
+            return false;
+        }
+
+        return $notifiable->relationLoaded('pushSubscriptions')
+            ? $notifiable->pushSubscriptions->isNotEmpty()
+            : $notifiable->pushSubscriptions()->exists();
     }
 
     public function toDatabase()

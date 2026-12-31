@@ -10,7 +10,7 @@ class NotificationCountController extends Controller
     public function __invoke(Request $request)
     {
         return response()->json([
-            'data' => $request->user()->unreadNotifications->count(),
+            'data' => $request->user()->unreadNotifications()->count(),
         ]);
     }
 }

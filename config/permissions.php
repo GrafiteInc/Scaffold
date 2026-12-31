@@ -16,6 +16,11 @@ return [
         'create' => 'Create Announcements',
     ],
 
+    'archives' => [
+        'view' => 'View Archives',
+        'restore' => 'Restore Archives',
+    ],
+
     'roles' => [
         'create' => 'Create Roles',
         'update' => 'Update Roles',

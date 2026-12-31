@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Http\Requests\AnnouncementRequest;
+use App\Jobs\SendAnnouncement;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
 {
     /**
-     * Show the form for inviting a customer.
+     * Show the form for writing an announcement.
      *
      * @return View
      */
@@ -21,16 +21,14 @@ class AnnouncementController extends Controller
     }
 
     /**
-     * Show the form for creating a Role.
+     * Queue an announcement to every user.
      *
      * @return RedirectResponse
      */
-    public function store(Request $request)
+    public function store(AnnouncementRequest $request)
     {
-        User::get()->each(function ($user) use ($request) {
-            app_notify($request->message, true, $user);
-        });
+        SendAnnouncement::dispatch($request->validated('message'));
 
-        return redirect()->route('admin.announcements.create')->with('message', 'Announcements Sent');
+        return redirect()->route('admin.announcements.create')->with('message', 'Your announcement is on its way to everyone.');
     }
 }

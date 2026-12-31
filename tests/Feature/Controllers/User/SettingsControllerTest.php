@@ -68,4 +68,32 @@ class SettingsControllerTest extends TestCase
         $this->assertEquals('Burt Cooper', $this->user->fresh()->name);
         $this->assertTrue(! is_null($this->user->fresh()->avatar));
     }
+
+    public function test_update_user_avatar_at_the_upload_limit()
+    {
+        Storage::fake();
+
+        $response = $this->put(route('user.update'), [
+            'name' => 'Burt Cooper',
+            'email' => 'burt@sterlingcooperdraperprice.com',
+            'avatar' => UploadedFile::fake()->image('avatar.jpg')->size(10240),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertNotNull($this->user->fresh()->avatar);
+    }
+
+    public function test_update_user_avatar_over_the_upload_limit_is_rejected()
+    {
+        Storage::fake();
+
+        $response = $this->put(route('user.update'), [
+            'name' => 'Burt Cooper',
+            'email' => 'burt@sterlingcooperdraperprice.com',
+            'avatar' => UploadedFile::fake()->image('avatar.jpg')->size(10241),
+        ]);
+
+        $response->assertSessionHasErrors('avatar');
+        $this->assertNull($this->user->fresh()->avatar);
+    }
 }

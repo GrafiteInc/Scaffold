@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Grafite\Archive\Concerns\Archiveable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Activity extends Model
 {
+    use Archiveable;
     use HasFactory;
 
     /**

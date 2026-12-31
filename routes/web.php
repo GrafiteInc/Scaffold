@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\ArchivesController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\QueueController;
 use App\Http\Controllers\Admin\RoleController;
@@ -15,16 +16,19 @@ use App\Http\Controllers\RevokeInviteController;
 use App\Http\Controllers\TeamMembersController;
 use App\Http\Controllers\TeamsController;
 use App\Http\Controllers\ThreadsController;
+use App\Http\Controllers\UploadsController;
 use App\Http\Controllers\User\ApiTokenController;
 use App\Http\Controllers\User\BillingController;
 use App\Http\Controllers\User\DestroyController;
 use App\Http\Controllers\User\InvitesController;
 use App\Http\Controllers\User\LogoutSessionsController;
 use App\Http\Controllers\User\NotificationsController;
+use App\Http\Controllers\User\PasskeysController;
 use App\Http\Controllers\User\PushSubscriptionController;
 use App\Http\Controllers\User\SecurityController;
 use App\Http\Controllers\User\SettingsController;
 use App\Http\Controllers\User\TwoFactorSettingsController;
+use App\Services\ArchiveService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,14 +49,15 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth')->group(function () {
-    Route::get('verify/two-factor', [TwoFactorController::class, 'showForm'])
-        ->name('verification.two-factor.code');
-    Route::post('verify/two-factor', [TwoFactorController::class, 'verify'])
-        ->middleware('throttle:5,1')
-        ->name('verification.two-factor');
-    Route::post('verify/two-factor/resend', [TwoFactorController::class, 'resend'])
-        ->middleware('throttle:3,1')
-        ->name('verification.two-factor.resend');
+    Route::middleware('throttle:two-factor')->group(function () {
+        Route::get('verify/two-factor', [TwoFactorController::class, 'showForm'])
+            ->name('verification.two-factor.code');
+        Route::post('verify/two-factor', [TwoFactorController::class, 'verify'])
+            ->name('verification.two-factor');
+        Route::post('verify/two-factor/resend', [TwoFactorController::class, 'resend'])
+            ->middleware('throttle:two-factor-resend')
+            ->name('verification.two-factor.resend');
+    });
 
     Route::post('users/return-switch', [UserController::class, 'switchBack'])->name('users.return-switch');
 
@@ -113,6 +118,13 @@ Route::middleware('auth')->group(function () {
                 ->name('user.security');
             Route::put('security', [SecurityController::class, 'update'])
                 ->name('user.security.update');
+
+            Route::prefix('security/passkeys')->middleware('otp:passkey-change')->group(function () {
+                Route::get('/', [PasskeysController::class, 'index'])->name('user.security.passkeys');
+                Route::post('options', [PasskeysController::class, 'options'])->name('user.security.passkeys.options');
+                Route::post('/', [PasskeysController::class, 'store'])->name('user.security.passkeys.store');
+                Route::delete('{passkey}', [PasskeysController::class, 'destroy'])->whereNumber('passkey')->name('user.security.passkeys.destroy');
+            });
 
             Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('user.api-tokens');
             Route::delete('token/{token}/destroy', [ApiTokenController::class, 'destroy'])->name('user.destroy-token');
@@ -182,6 +194,8 @@ Route::middleware('auth')->group(function () {
         |--------------------------------------------------------------------------
         */
 
+        Route::get('uploads/{upload}', [UploadsController::class, 'show'])->name('uploads.show');
+
         Route::prefix('ajax')->group(function () {
             Route::post('file-upload', [FileUploadController::class, 'upload'])->name('ajax.files-upload');
             Route::post('image-upload', [FileUploadController::class, 'uploadImage'])->name('ajax.image-upload');
@@ -201,6 +215,7 @@ Route::middleware('auth')->group(function () {
                 Route::delete('queued/destroy-all', [QueueController::class, 'destroyAllQueued'])->name('queued.destroy-all');
                 Route::delete('queued/{queuedJob}/destroy', [QueueController::class, 'destroyQueued'])->name('queued.destroy');
                 Route::post('retry-all', [QueueController::class, 'retryAll'])->name('retry-all');
+                Route::get('failed/{failedJob}', [QueueController::class, 'show'])->whereNumber('failedJob')->name('show');
                 Route::delete('destroy-all', [QueueController::class, 'destroyAll'])->name('destroy-all');
                 Route::post('{failedJobUuid}/retry', [QueueController::class, 'retry'])->name('retry');
                 Route::delete('{failedJob}/destroy', [QueueController::class, 'destroy'])->name('destroy');
@@ -263,9 +278,26 @@ Route::middleware('auth')->group(function () {
                     ->name('destroy');
             });
 
-            Route::resource('users', UserController::class, ['as' => 'admin', 'middleware' => ['permissions:users']]);
-            Route::resource('roles', RoleController::class, ['as' => 'admin', 'middleware' => ['permissions:roles']]);
-            Route::resource('announcements', AnnouncementController::class, ['as' => 'admin', 'middleware' => ['permissions:announcements']]);
+            /*
+            |--------------------------------------------------------------------------
+            | Archives (grafite/archive)
+            |--------------------------------------------------------------------------
+            */
+            Route::prefix('archives')->name('admin.archives.')->where(['archive' => ArchiveService::FILE_PATTERN])->group(function () {
+                Route::get('/', [ArchivesController::class, 'index'])
+                    ->middleware(['permissions:archives.view'])
+                    ->name('index');
+                Route::get('{archive}', [ArchivesController::class, 'show'])
+                    ->middleware(['permissions:archives.view'])
+                    ->name('show');
+                Route::post('{archive}/restore', [ArchivesController::class, 'restore'])
+                    ->middleware(['permissions:archives.restore'])
+                    ->name('restore');
+            });
+
+            Route::resource('users', UserController::class, ['as' => 'admin', 'middleware' => ['permissions:users']])->except(['create', 'show']);
+            Route::resource('roles', RoleController::class, ['as' => 'admin', 'middleware' => ['permissions:roles']])->except(['show']);
+            Route::resource('announcements', AnnouncementController::class, ['as' => 'admin', 'middleware' => ['permissions:announcements']])->only(['create', 'store']);
         });
     });
 });

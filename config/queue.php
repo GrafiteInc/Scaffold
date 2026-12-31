@@ -36,7 +36,8 @@ return [
             'driver' => 'database',
             'table' => 'jobs',
             'queue' => 'default',
-            'retry_after' => 90,
+            // Above the longest job timeout (App\Jobs\RespondToThread, 210s).
+            'retry_after' => 240,
         ],
 
         'beanstalkd' => [
@@ -71,7 +72,8 @@ return [
             'driver' => 'redis',
             'connection' => 'default',
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => 90,
+            // Above the longest job timeout (App\Jobs\RespondToThread, 210s).
+            'retry_after' => 240,
             'block_for' => null,
         ],
 

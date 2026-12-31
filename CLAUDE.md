@@ -25,6 +25,7 @@ composer check-style        # Pint, dry-run
 composer fix-style          # Pint, auto-fix
 composer analyse            # Larastan/PHPStan (level 5, see phpstan.neon.dist)
 composer insights           # phpinsights
+composer erd                # model diagram from the migrations and relations, viewed at /laravel-erd (admin, dev only)
 ```
 There is no Pest — tests are plain PHPUnit `TestCase` classes. `tests/Architecture/` exists
 but is currently empty. Dusk browser tests live in `tests/Browser/` and use `.env.dusk.local`.
@@ -65,6 +66,15 @@ that file's keys in sync with any new config.
   `deploy.yml`, then add the GitHub secret or variable and the `.env.example` key. A deploy
   overwrites anything set only in the DO dashboard.
 - **`VITE_*` values** are compiled into the JS, so they are Docker build args, not runtime env.
+- **Upload limit: 10MB per file.** `general.max_upload_size` (KB) drives the avatar and ajax
+  upload rules. The Dockerfile sets `PHP_UPLOAD_MAX_FILE_SIZE=10M`, and 25M for
+  `PHP_POST_MAX_SIZE` and `NGINX_CLIENT_MAX_BODY_SIZE`, because Dropzone sends two files per
+  request. `config/livewire.php` repeats the 10MB in its temporary upload rule. Change all of
+  them together, and add a `max:` rule to any new upload field.
+- **User uploads are private.** `UploadService::store()` keeps them under `uploads/` (never
+  `public/`) with an `uploads` row, and `UploadsController` serves them to their owner only. Only
+  the raster images in `Upload::INLINE_TYPES` display; everything else downloads. Accepted types and
+  counts are in `general.uploads`. List files from the table, never by listing the disk.
 - `compose.production.yaml` runs the production image locally for a smoke test.
 - **Disposable email list.** The Docker build runs `erag:sync-disposable-email-list` so the
   image ships the full list in `storage/app/blacklist_file/` (gitignored). It is not scheduled,
@@ -107,6 +117,25 @@ invite register, web settings, the API, and the MCP `UpdateProfileTool`.
 - Admin edits are unrestricted.
 - Add the rule to any new email-entry path.
 
+### Bot protection (Cloudflare Turnstile)
+On login, register, invite register, forgot password and the waitlist. Off until both
+`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (`services.turnstile.enabled`).
+- The `turnstile` middleware checks the token and refuses the form if Cloudflare can't be reached.
+- `TurnstileField` adds the widget to a form class; plain Blade forms use `<x-turnstile />`.
+- To protect another public form, add both. Its page must use `layouts/guest`, which loads the script.
+- Password logins through the API have no widget; they rely on their rate limits.
+
+### Archives
+`grafite/archive` exports old rows to encrypted files (`php artisan archive:run --before=...`). It
+never deletes the rows, and nothing schedules it.
+- `ArchiveService` reads and restores them, for Admin > Archives (`permissions:archives.*`).
+- Only models in `archive.models` are shown or restored. To add one: the `Archiveable` trait, an
+  index on `(created_at, id)`, and the config entry.
+- Restoring is queued (`RestoreArchive`). It only adds missing rows, never changes existing ones,
+  and fires no model events.
+- Archives leave out a model's `$hidden` fields, so a model with hidden columns can be viewed but
+  not restored.
+
 ### Waitlist (early access)
 A landing page with an email signup, for collecting interest while registration is closed.
 - `WAITLIST=true` (`general.waitlist_enabled`) makes `/` render `pages.waitlist`. It is always at `/waitlist`.
@@ -118,6 +147,15 @@ A landing page with an email signup, for collecting interest while registration 
   so they work while `REGISTRATION=false`.
 - `RegisterController::create()` sets `registered_at`, covering both standard and invite
   registration.
+
+### Teams and invites
+- Gates: `team-admin` (the owner), `team-manager` (owner or manager role), `team-member`, and
+  `manage-invite` (resend/revoke: team managers for team invites, `users.invite` for app invites).
+  `TeamMembersController` checks them and `TeamService` checks again. Roles are `Team::ROLES`.
+- Users only accept or reject an invite when `Invite::isFor($user)`: it matches their *verified*
+  email. Only relationships in `Invite::RELATIONSHIPS` are attached.
+- When users change their own email, call `UserService::reverifyChangedEmail()`. It clears
+  `email_verified_at` and sends a new verification link. Admin edits don't.
 
 ### User disabling
 An account-level switch, built natively rather than with a prohibitions package.
@@ -172,10 +210,40 @@ Emailed codes, built natively and modelled on `salehhashemi/laravel-otp-manager`
   - Web only: Sanctum and MCP tokens are not challenged.
   - To guard a new sensitive route, add a purpose to the enum and the middleware to the route.
 - **Email 2FA** uses the `Login` purpose. `TwoFactorController::showForm` sends the code, not
-  the `two-factor` middleware. `two_factor_code` holds only the authenticator (TOTP) secret.
+  the `two-factor` middleware. See Login two factor.
 - `TestCase` disables `RequireOneTimePassword`. `StepUpOneTimePasswordTest` re-enables it with
   `$this->app->forgetInstance(...)`.
 - Tests read the code from the faked `OneTimePasswordNotification` (`$notification->code`).
+
+### Login two factor
+`TwoFactorService` owns it, for emailed codes and authenticator (TOTP) apps.
+- Verification lives in the session, bound to the user id, and expires after
+  `auth.two_factor_valid_hours`. After `Auth::login()` as someone else (admin switch), call
+  `markVerified()`.
+- `TWO_FACTOR_IDLE_MINUTES` (off by default) also ends it after that long without activity.
+  Livewire `wire:poll` requests don't count as activity. The middleware is a Livewire persistent
+  middleware, so component updates are checked too.
+- 5 wrong codes lock verification for that user for 15 minutes (429), whatever the IP.
+- Only the saved `two_factor_platform` is enforced. Choosing an authenticator stages it in the
+  session (`PENDING_PLATFORM_KEY`) until `TwoFactorSettingsController::confirm` sees a valid code.
+- The `two-factor` middleware redirects and remembers the page, or returns a 403 with
+  `two_factor_required` for JSON.
+- **API device login** has no session, so `DeviceLoginService` answers a 2FA user's
+  `POST api/device-login` with a 202 and a one-use `challenge`, and `device-login/verify` trades it
+  and the code for the Sanctum token.
+- Any new way to issue a token or sign in must check `TwoFactorService::isRequiredFor()`.
+- `two_factor_code` holds only the TOTP secret. Recovery codes turn 2FA off; they don't log in.
+
+### Passkeys
+Log in with a passkey instead of a password, on `spatie/laravel-passkeys`.
+- `PasskeyService` wraps the package's actions. Its own routes, controllers and Livewire component
+  aren't used, because they skip the step-up and the disabled check.
+- `Auth\PasskeyLoginController` refuses disabled users and records the login. Two factor still
+  applies afterwards.
+- User > Security > Passkeys is behind the `passkey-change` step-up.
+- The device must verify the user (biometrics or PIN), set in `App\Actions\Passkeys\*`.
+- Passkeys belong to the host in `APP_URL`. Changing that domain invalidates every passkey.
+- The browser side is `script-components/passkeys.js`.
 
 ### Models: capability via `Concerns` traits, not inheritance
 `app/Models/Concerns/*` holds single-purpose traits (`HasRoles`, `HasPermissions`, `HasTeams`,
@@ -211,6 +279,15 @@ subtle-shade alerts/badges), ported from Grafene. `resources/sass/app.scss` sets
 ### Charts are declarative classes too
 `app/View/Charts/*` extends the shared `CanChart` base and produces `grafite/charts` chart
 config; paired Blade-facing wrappers live in `app/View/Components/Charts/`.
+
+### Vue components are mounted one by one
+Add the component to `components` in `resources/js/vue-components.js`, then use it in Blade with
+`<div data-vue="CopyButton" data-vue-props="{{ json_encode([...]) }}">Label</div>`. The element's text
+becomes the default slot.
+- Never mount Vue on `#app` or on anything holding server-rendered content. It compiles that HTML as
+  a template, so `{{ }}` in a user's name runs as code. Blade's escaping doesn't stop it.
+- The bundle uses Vue's runtime-only build, which can't compile templates. Don't alias `vue` to a
+  full build. `tests/Unit/VueMountTest.php` guards both rules.
 
 ### Livewire is used sparingly
 Livewire 4. Only `app/Livewire/` (`Cart`, `NotificationBadge`, `ThreadChat`, `UserSettings`):
@@ -251,6 +328,8 @@ Auth is OAuth 2.1 via Laravel Passport: `Mcp::oauthRoutes()` publishes discovery
 registration, the `api` guard in `config/auth.php` is Passport-backed and used **only** by MCP,
 and the REST API keeps using Sanctum (`auth:sanctum`). `User` deliberately uses Sanctum's
 `HasApiTokens` only — Passport's guard does not need its trait, and the two traits conflict.
+Passport's own routes are off (`Passport::ignoreRoutes()`); `routes/ai.php` declares the OAuth
+ones so that approving a client requires `two-factor`. The device code grant has no routes.
 The OAuth consent page is `resources/views/mcp/authorize.blade.php`. Allowed OAuth redirect
 domains are in `config/mcp.php`. Deploys need `php artisan passport:keys` once (keys are
 gitignored). Test tools with `UsersServer::actingAs($user)->tool(SomeTool::class, [...])`, and
@@ -271,7 +350,20 @@ Both go through `App\Services\ConversationService`:
   - History is the last `conversation.context_messages` turns plus the thread summary.
   - Summaries come from `ThreadSummarizer` (via the `SummarizeThread` job).
   - A provider failure becomes an apology reply, not an exception.
-- Livewire sends in two round trips (`send` then `respond`), so no queue or broadcasting is needed.
+- The web chat replies from the queue: `send` records the message and dispatches
+  `App\Jobs\RespondToThread`, so no web worker waits on a provider (Octane readiness).
+  - While a reply is pending, the view polls `checkForReply` every 2s and refuses new messages.
+    Never put "await" in a method name used in a `wire:` attribute: Livewire then doesn't call it.
+  - The job is unique per thread, so each poll also re-queues a lost job safely.
+  - If the job times out or crashes, `failed()` records the apology through
+    `ConversationService::fail()`.
+  - Its timeout is `2 × conversation.timeout + 30` (210s). `retry_after` in `config/queue.php`
+    must stay above it.
+  - With `QUEUE_CONNECTION=sync` (the `.env.example` default and phpunit), `send` blocks until
+    the reply exists.
+  - `POST /api/chat` answers in the request by default. With `async: true` it returns a 202 and
+    queues the same job (409 while a reply is pending); clients poll
+    `GET /api/chat/threads/{thread}/messages` until `awaiting_reply` is false.
 
 Settings are in `config/conversation.php` (provider→model failover for the `agent` and `fast`
 tiers, thread boundaries, tools). Provider keys are in `config/ai.php`.
@@ -290,9 +382,6 @@ to `conversation.tools`; no vector infrastructure ships yet (MySQL, SQLite in te
 - `Assistant::fake([...])->preventStrayPrompts()`
 - `Assistant::fake([new ToolCall('id', 'ToolName', [...]), 'text'])` actually runs the tool
 - `ThreadRelevance::fake([['related' => false, 'reason' => '...']])` and `ThreadSummarizer::fake(...)`
-
-`resources/views/chat/index.blade.php` wraps the chat in `v-pre` because Vue mounts on `#app`
-and would otherwise compile chat content as a template.
 
 ### API docs are generated, not hand-maintained
 `dedoc/scramble` auto-generates OpenAPI docs from `app/Http/Controllers/Api/*` and

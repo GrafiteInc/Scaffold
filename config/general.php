@@ -18,6 +18,28 @@ return [
     'registration_available' => env('REGISTRATION', false),
 
     /*
+     * Largest file a user may upload, in kilobytes (10MB), per file. Used by the
+     * avatar and ajax upload rules. Keep the Dockerfile's PHP_UPLOAD_MAX_FILE_SIZE
+     * and config/livewire.php's temporary upload rule in step with it.
+     */
+    'max_upload_size' => 10240,
+
+    /*
+     * What the ajax uploads accept. Leave out types a browser would run as a page
+     * (svg, html, xml). Uploads are private and served by UploadsController.
+     */
+    'uploads' => [
+        'max_files' => 10,
+        'max_image_dimension' => 10000,
+        'image_types' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+        'types' => [
+            'jpg', 'jpeg', 'png', 'gif', 'webp',
+            'pdf', 'txt', 'csv', 'zip',
+            'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        ],
+    ],
+
+    /*
      * When on, the home page is the early-access landing page with a waitlist signup.
      * The page is always reachable at /waitlist; signups are managed in Admin > Waitlist.
      */

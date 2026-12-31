@@ -3,19 +3,27 @@
 namespace App\Models\Concerns;
 
 use App\Notifications\TwoFactorRecoveryNotification;
+use App\Services\TwoFactorService;
 use PragmaRX\Recovery\Recovery;
 
 trait HasTwoFactor
 {
+    /**
+     * The platform this session is setting up but hasn't confirmed yet.
+     */
     public function hasUnconfirmedTwoFactor()
     {
-        return session('auth.two_factor_platform_temp', false);
+        return session(TwoFactorService::PENDING_PLATFORM_KEY, false);
     }
 
+    /**
+     * The platform in use, or being set up, in this session. Login enforcement
+     * reads the saved two_factor_platform instead (see TwoFactorService).
+     */
     public function usesTwoFactor($type)
     {
-        if (session('auth.two_factor_platform_temp')) {
-            return session('auth.two_factor_platform_temp') === $type;
+        if (session(TwoFactorService::PENDING_PLATFORM_KEY)) {
+            return session(TwoFactorService::PENDING_PLATFORM_KEY) === $type;
         }
 
         return $this->two_factor_platform === $type;
@@ -64,9 +72,12 @@ trait HasTwoFactor
         return ! is_null($this->two_factor_code);
     }
 
+    /**
+     * Has this session not yet passed two factor for this user?
+     */
     public function notConfirmedTwoFactor()
     {
-        return ! session('auth.two_factor_confirmed', false);
+        return ! app(TwoFactorService::class)->isVerified(request(), $this);
     }
 
     public function hasConfirmedAuthenticator()
@@ -74,14 +85,12 @@ trait HasTwoFactor
         return ! is_null($this->two_factor_confirmed_at);
     }
 
+    /**
+     * Mark this session as having passed two factor for this user.
+     */
     public function validateTwoFactorCode()
     {
-        session()->put('auth.two_factor_confirmed', true);
-    }
-
-    public function getTwoFactorPlatformAttribute($value)
-    {
-        return $value;
+        app(TwoFactorService::class)->markVerified(request(), $this);
     }
 
     /**

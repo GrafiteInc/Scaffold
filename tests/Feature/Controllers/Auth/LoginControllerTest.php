@@ -40,6 +40,23 @@ class LoginControllerTest extends GuestTestCase
             ->assertSessionHasErrors(['email' => trans('auth.failed')]);
     }
 
+    public function test_disabled_flag_does_not_leak_into_the_next_failed_login()
+    {
+        // Laravel caches the controller instance on the Route (Octane keeps it
+        // across requests too), so the flag must be reset per attempt.
+        $disabled = User::factory()->create();
+        $disabled->forceFill(['disabled_at' => now()])->save();
+        $other = User::factory()->create();
+
+        $this->post(route('login'), ['email' => $disabled->email, 'password' => 'secret'])
+            ->assertSessionHasErrors(['email' => EnsureUserIsActive::MESSAGE]);
+
+        $this->flushSession();
+
+        $this->post(route('login'), ['email' => $other->email, 'password' => 'wrong'])
+            ->assertSessionHasErrors(['email' => trans('auth.failed')]);
+    }
+
     public function test_user_can_log_in_after_timed_disable_passes()
     {
         $user = User::factory()->create();

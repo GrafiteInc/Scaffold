@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Actions\UpdateUserAvatar;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UserUpdateRequest;
+use App\Services\UserService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
+    public function __construct(public UserService $service) {}
+
     /**
      * View current user's settings.
      *
@@ -34,6 +37,8 @@ class SettingsController extends Controller
     public function update(UserUpdateRequest $request)
     {
         try {
+            $previousEmail = $request->user()->email;
+
             $request->user()->update([
                 'name' => $request->name,
                 'email' => $request->email,
@@ -41,6 +46,8 @@ class SettingsController extends Controller
                 'allow_email_based_notifications' => $request->filled('allow_email_based_notifications'),
                 'allow_push_notifications' => $request->filled('allow_push_notifications'),
             ]);
+
+            $this->service->reverifyChangedEmail($request->user(), $previousEmail);
 
             activity('Settings updated.');
 

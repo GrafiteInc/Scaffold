@@ -25,6 +25,10 @@
                             <input class="form-control" type="email" name="email" required placeholder="Email" value="{{ old('email') }}">
                         </div>
                     </div>
+                    @if (config('services.turnstile.enabled'))
+                        <x-turnstile class="mt-3" data-size="flexible" />
+                    @endif
+
                     <div class="row">
                         <div class="col-md-12 mt-4 btn-toolbar justify-content-between">
                             <a class="btn btn-outline-secondary" href="{{ route('login') }}">Wait I remember!</a>

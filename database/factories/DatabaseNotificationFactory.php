@@ -28,10 +28,10 @@ class DatabaseNotificationFactory extends Factory
             'type' => InAppNotification::class,
             'notifiable_type' => User::class,
             'notifiable_id' => 1,
-            'data' => json_encode([
+            'data' => [
                 'is_important' => true,
                 'message' => 'You reset your API token.',
-            ]),
+            ],
         ];
     }
 }

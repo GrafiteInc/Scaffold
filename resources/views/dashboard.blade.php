@@ -20,7 +20,7 @@
         <x-forms.image-upload></x-forms.image-upload>
     </div>
 
-    <copy-button message="Ok so we have Vue!">Test Button</copy-button>
+    <div data-vue="CopyButton" data-vue-props="{{ json_encode(['message' => 'Ok so we have Vue!']) }}">Test Button</div>
 
     <div class="mt-5">
         <x-html-tilt glare="true">
@@ -45,13 +45,10 @@
             <div class="card shadow-sm">
                 <div class="card-body">
                     <div class="row">
-                        @foreach ($images as $index => $image)
+                        @foreach ($images as $image)
                             <div class="col-md-4 mb-4 overflow-hidden bmx-pointer" style="height: 200px;">
-                            {{-- <x-html-offcanvas-image :title="$image" :src="$image" cssClass="w-100 img-fluid" position="end">
-                                {!! app(\Grafite\Html\Tags\Image::class)->placeholder()->fluid()->source(url($image))->render() !!}
-                            </x-html-offcanvas-image> --}}
-                            <x-html-offcanvas :title="$image" cssClass="w-100 img-fluid" position="end">
-                                {!! app(\Grafite\Html\Tags\Image::class)->placeholder()->fluid()->source(url($image))->render() !!}
+                            <x-html-offcanvas :title="$image->name" cssClass="w-100 img-fluid" position="end">
+                                {!! app(\Grafite\Html\Tags\Image::class)->placeholder()->fluid()->source($image->url())->render() !!}
                             </x-html-offcanvas>
                             </div>
                         @endforeach

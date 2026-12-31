@@ -20,6 +20,7 @@ vendor
 public/build
 public/hot
 public/storage
+public/vendor/laravel-erd
 public/mix-manifest.json
 bootstrap/cache/*.php
 

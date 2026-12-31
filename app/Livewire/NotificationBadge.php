@@ -33,6 +33,6 @@ class NotificationBadge extends Component
 
     public function countNotifications(): void
     {
-        $this->count = auth()->user()->unreadNotifications->count();
+        $this->count = auth()->user()->unreadNotifications()->count();
     }
 }

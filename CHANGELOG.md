@@ -3,6 +3,44 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v3.4.0] - 2026-12-31
+
+### Build
+- update composer lockfile
+- bump grafite/charts to 3.2.0
+
+### Fix
+- open the support page to guests and drop dead sidebar calls
+- apply role changes at once and repair user admin
+- show replies without a page refresh
+- stop Vue compiling user text as templates
+- store user uploads privately with an allowlist
+- require two factor for device login and OAuth approval
+- authorize member and invite actions
+- reset disabled flag per login attempt
+
+### Docs
+- generate model diagrams with laravel-erd
+- document upload and queued reply constraints
+
+### Feature
+- view and restore grafite/archive files
+- add passkey login and management
+- add optional Cloudflare Turnstile to the public forms
+- add opt-in async replies to the chat API
+- add optional two factor idle timeout
+- harden login two factor
+- queue thread replies and poll for completion
+- enforce 10MB upload limit via form requests
+
+### Performance
+- index team and invite lookups
+- eager load member previews and paginate the team lists
+- paginate failed jobs and retry all from the queue
+- count in SQL and paginate the notifications page
+- deliver announcements from the queue in batches
+- list the user's latest images from the database
+
 ## [v3.3.0] - 2026-12-08
 
 ### Build

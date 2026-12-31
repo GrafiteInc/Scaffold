@@ -3,8 +3,7 @@
 @section('page-title', $thread?->title ?? 'Chat')
 
 @section('content')
-    {{-- v-pre: Vue mounts on #app; keep it from compiling chat content as a template. --}}
-    <div class="row" v-pre>
+    <div class="row">
         <div class="col-lg-4 mb-4">
             <div class="d-flex gap-2 mb-3">
                 <form class="flex-grow-1" method="GET" action="{{ route('chat') }}">

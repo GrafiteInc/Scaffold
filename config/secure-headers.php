@@ -759,6 +759,7 @@ return [
                 'code.jquery.com',
                 'cdn.usefathom.com',
                 'js.hcaptcha.com',
+                'challenges.cloudflare.com',
             ],
 
             'schemes' => [

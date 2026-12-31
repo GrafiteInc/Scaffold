@@ -20,6 +20,13 @@ class PagesControllerTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_support_is_open_to_guests()
+    {
+        auth()->logout();
+
+        $this->get(route('support'))->assertOk()->assertSee('Contact Us');
+    }
+
     public function test_privacy_policy()
     {
         $response = $this->get(route('privacy-policy'));

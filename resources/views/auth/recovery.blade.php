@@ -13,10 +13,16 @@
                             {{ csrf_field() }}
 
                             <label for="email">Email</label>
-                            <input id="email" class="form-control mt-3 mb-3" name="email" type="email" required>
+                            <input id="email" class="form-control mt-3 mb-3" name="email" type="email" value="{{ old('email', auth()->user()?->email) }}" autocomplete="email" required>
 
                             <label for="recovery">Recovery Code</label>
-                            <input id="recovery" class="form-control mt-3" name="recovery_code" type="text" required>
+                            <input id="recovery" class="form-control mt-3 @error('recovery_code') is-invalid @enderror" name="recovery_code" type="text" autocomplete="off" required>
+
+                            @error('recovery_code')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                            @enderror
 
                             <div class="row">
                                 <div class="col-md-12 mt-4">

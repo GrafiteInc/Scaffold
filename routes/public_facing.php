@@ -41,7 +41,7 @@ Route::post('accept-cookie-policy', [CookiePolicyController::class, 'accept'])->
 */
 Route::get('waitlist', [PagesController::class, 'waitlist'])->name('waitlist');
 Route::post('waitlist', [WaitlistController::class, 'store'])
-    ->middleware([ProtectAgainstSpam::class, 'throttle:5,1'])
+    ->middleware([ProtectAgainstSpam::class, 'throttle:5,1', 'turnstile'])
     ->name('waitlist.store');
 
 /*
@@ -70,7 +70,19 @@ Route::middleware([ProtectAgainstSpam::class])->group(function () {
     Route::get('recovery', [RecoveryController::class, 'show'])
         ->name('recovery');
     Route::post('recovery', [RecoveryController::class, 'verify'])
+        ->middleware('throttle:5,1')
         ->name('recovery.verify');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Passkey Auth
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['guest', 'throttle:10,1'])->prefix('passkeys')->group(function () {
+    Route::post('options', [Auth\PasskeyLoginController::class, 'options'])->name('passkeys.options');
+    Route::post('login', [Auth\PasskeyLoginController::class, 'store'])->name('passkeys.login');
 });
 
 /*

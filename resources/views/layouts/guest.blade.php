@@ -7,3 +7,9 @@
         @yield('content')
     </div>
 @stop
+
+@if (config('services.turnstile.enabled'))
+    @push('javascript')
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
+    @endpush
+@endif

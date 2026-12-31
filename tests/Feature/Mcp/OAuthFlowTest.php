@@ -95,4 +95,21 @@ class OAuthFlowTest extends ApiTestCase
             'redirect_uris' => ['https://evil.example/callback'],
         ])->assertStatus(400)->assertJsonPath('error', 'invalid_redirect_uri');
     }
+
+    public function test_approving_a_client_requires_two_factor()
+    {
+        $this->user->update(['two_factor_platform' => 'email']);
+
+        $this->actingAs($this->user)->get('/oauth/authorize?client_id=anything')
+            ->assertRedirect(route('verification.two-factor.code'));
+        $this->assertStringContainsString('/oauth/authorize?client_id=anything', session('url.intended'));
+
+        $this->post('/oauth/authorize', ['auth_token' => 'anything'])
+            ->assertRedirect(route('verification.two-factor.code'));
+    }
+
+    public function test_the_unused_device_code_pages_are_not_exposed()
+    {
+        $this->actingAs($this->user)->get('/oauth/device/authorize')->assertNotFound();
+    }
 }
